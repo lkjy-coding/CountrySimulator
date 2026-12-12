@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>成就表国家发展模拟器</title>
+<style>
+:root{--bg:#1b2230;--panel:#263043;--panel2:#2e3a50;--line:#3d4c66;--txt:#e8eef7;--dim:#9fb0c8;--acc:#5aa9ff;--gold:#ffd166;--good:#5fd38d;--bad:#ff6b6b;--warn:#ffb84d;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:-apple-system,"Microsoft YaHei",sans-serif;font-size:14px;line-height:1.55}
+#topbar{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+#topbar h1{font-size:16px;color:var(--gold)}
+#dateInfo{color:var(--dim)}
+.tabbar{display:flex;flex-wrap:wrap;gap:4px;padding:8px 16px;background:var(--panel2);border-bottom:1px solid var(--line)}
+.tabbar button{background:transparent;color:var(--dim);border:1px solid transparent;border-radius:6px;padding:6px 12px;cursor:pointer;font-size:13px}
+.tabbar button.active{background:var(--acc);color:#fff}
+.tabbar button:hover{color:var(--txt)}
+#main{padding:14px 16px;max-width:1280px;margin:0 auto}
+.panel{display:none}
+.panel.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.card h3{font-size:13px;color:var(--acc);margin-bottom:6px}
+.stat{display:flex;justify-content:space-between;padding:2px 0}
+.stat b{color:var(--gold)}
+button.act{background:var(--acc);color:#fff;border:none;border-radius:6px;padding:6px 12px;cursor:pointer;margin:3px 4px 3px 0}
+button.act:disabled{opacity:.4;cursor:not-allowed}
+button.ghost{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer;margin:3px 4px 3px 0}
+button.danger{background:var(--bad)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0}
+input,select{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.logbox{background:#141a25;border:1px solid var(--line);border-radius:10px;padding:10px;height:300px;overflow-y:auto;font-size:12px}
+.logbox .t{color:var(--dim)}
+.logbox .e{color:var(--txt)}
+#toasts{position:fixed;top:70px;right:16px;z-index:999;display:flex;flex-direction:column;gap:6px}
+.toast{background:var(--panel2);border-left:3px solid var(--acc);padding:8px 12px;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.4);max-width:340px}
+.modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:12px;max-width:640px;width:100%;padding:20px;max-height:82vh;overflow-y:auto}
+.modal h2{color:var(--gold);margin-bottom:10px;font-size:15px}
+.disclaimer-text{font-size:12.5px;color:var(--dim);white-space:pre-wrap}
+.smallnote{font-size:11px;color:var(--dim);margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{border:1px solid var(--line);padding:4px 8px;text-align:right}
+th{color:var(--acc);text-align:center}
+td:first-child,th:first-child{text-align:center}
+.ach{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
+.ach .an{color:var(--gold);font-weight:600}
+.ach .ad{color:var(--dim);margin-top:2px}
+.ach .acond{font-size:11px;color:var(--good);margin-top:3px}
+.ach.locked{opacity:.75}
+.ach.got .an::before{content:"✓ ";color:var(--good)}
+.medal{background:var(--panel);border:1px solid var(--gold);border-radius:10px;padding:10px;margin-bottom:8px}
+.collected{color:var(--good)}
+.uncollected{color:var(--dim)}
+.tag{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-size:11px;margin:2px}
+.progress{background:var(--panel2);border-radius:6px;height:10px;overflow:hidden;margin:4px 0}
+.progress>div{height:100%;background:var(--good)}
+.shop-item{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+.shop-item h3{font-size:13px}
+.shop-price{color:var(--gold);margin:4px 0}
+.shop-desc{font-size:12px;color:var(--dim)}
+.overlay-hide{display:none!important}
+.warn{color:var(--warn)}
+.good{color:var(--good)}
+.bad{color:var(--bad)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:760px){.split{grid-template-columns:1fr}}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.tabcontent{margin-top:12px}
+ul.tight{padding-left:18px}
+ul.tight li{margin:3px 0}
+</style>
+</head>
+<body>
+<div id="topbar">
+  <h1>成就表国家发展模拟器</h1>
+  <span id="dateInfo">--</span>
+  <span id="pauseBtn" class="tag"></span>
+</div>
+<nav class="tabbar" id="tabbar"></nav>
+<main id="main"></main>
+<div id="toasts"></div>
+<script>
+"use strict";
+const DISCLAIMER = "本游戏及其开发者十分清楚毒品的危害，并坚决不碰毒品，坚决抵制制毒贩毒吸毒等违法犯罪行为。所有涉及毒品及其原理的内容仅用于虚拟游戏开发及警示作用，不对玩家进行诱导、暗示。坚决抵制毒品是社会的共同责任，是社会稳定运行的底线，不容践踏。玩家应当了解毒品的危害，并清楚本游戏中所有涉及毒品及其原理的内容均为虚构，且本游戏及其开发者不提供任何毒品、吸毒工具、制毒原料及工具等一切涉及毒品及其原理的物品和服务。玩家应当知晓毒品及相关活动的危害及违法犯罪性质，坚决遵守法律法规，对毒品零容忍。因为玩家自行决断导致涉及毒品及其原理、活动造成或未造成后果的，与本游戏及其开发者无关。本游戏及其开发者已尽到提醒义务，在法律范围内免除一切责任。";
+const LUMBER = [
+[1,3,0],[2,15,60],[3,180,1360],[4,260,2200],[5,450,4350],[6,750,6800],
+[7,2300,12000],[8,6800,22000],[9,15800,40000],[10,26800,75000],[11,48000,140000],
+[12,93000,260000],[13,107000,480000],[14,122000,880000],[15,1380000,1600000],
+[16,1550000,3000000],[17,1730000,5500000],[18,19200000,10000000],[19,21200000,18000000],
+[20,23300000,33000000],[21,25500000,60000000],[22,27800000,110000000],[23,30200000,200000000],
+[24,32700000,360000000],[25,353000000,650000000],[26,380000000,1200000000],[27,408000000,2200000000],
+[28,437000000,4000000000],[29,467000000,7500000000],[30,4980000000,14000000000]
+];
+const MINE = [
+[1,6,0],[2,100,180],[3,1600,4080],[4,8000,19800],[5,9200,25400],[6,12000,81600],
+[7,135000,120000],[8,152000,220000],[9,171000,400000],[10,192000,750000],[11,2150000,1400000],
+[12,2400000,2600000],[13,2670000,4800000],[14,2960000,8800000],[15,32700000,16000000],
+[16,36000000,30000000],[17,39500000,55000000],[18,432000000,100000000],[19,471000000,180000000],
+[20,512000000,330000000],[21,555000000,600000000],[22,6000000000,1100000000],[23,6470000000,2000000000],
+[24,6960000000,3600000000],[25,7470000000,6500000000],[26,80000000000,12000000000],[27,85500000000,22000000000],
+[28,91200000000,40000000000],[29,97100000000,75000000000],[30,103200000000,140000000000]
+];
+const HOUSES = {
+ wood:   {name:"木房屋",        wood:50,  steel:0,   coin:2300,  life:5,  cap:50,  maintSteel:15, maintWood:0,  maintCoin:360,  overdueYears:1.67, rust:0},
+ firm:   {name:"牢固的房屋",    wood:30,  steel:30,  coin:6000,  life:10, cap:100, maintSteel:50, maintWood:50, maintCoin:1600, overdueYears:1.5,  rust:0},
+ strong: {name:"十分牢固的房屋", wood:0,   steel:150, coin:36000, life:20, cap:600, maintSteel:100,maintWood:0,  maintCoin:2000, overdueYears:2,    rust:0}
+};
+const GOODS = {
+ "眠界":{dep:5, back:15, backLabor:-30, backHealth:-2, backArmy:-20, off:10, banCoin:10000, banSteel:2000, banHappy:-3, banCrime:8, warRatio:20, warDays:180, warMin:90, warGrain:1, warSteel:1, warCoin:5000, warSoldier:0.5, memoryYears:10, queryHappy:-3, queryDays:15, happyMin:3, happyMax:5, laborMin:-10, laborMax:-20, healthMin:-0.5, healthMax:-1},
+ "浊酒三二两":{dep:3, back:12, backLabor:-35, backHealth:-2.5, backArmy:-25, off:8, banCoin:12000, banSteel:2500, banHappy:-4, banCrime:10, warRatio:18, warDays:180, warMin:90, warGrain:1.5, warSteel:1.5, warCoin:6000, warSoldier:0.6, memoryYears:8, queryHappy:-3, queryDays:15, happyMin:3, happyMax:5, laborMin:-10, laborMax:-20, healthMin:-0.5, healthMax:-1},
+ "欲俗":{dep:2, back:10, backLabor:-40, backHealth:-3, backArmy:-30, off:6, banCoin:15000, banSteel:3000, banHappy:-5, banCrime:12, warRatio:15, warDays:180, warMin:90, warGrain:2, warSteel:2, warCoin:8000, warSoldier:0.8, memoryYears:6, queryHappy:-4, queryDays:20, happyMin:4, happyMax:6, laborMin:-15, laborMax:-25, healthMin:-1, healthMax:-1.5},
+ "虚妄薄案":{dep:4, back:14, backLabor:-30, backHealth:-2, backArmy:-20, off:9, banCoin:10000, banSteel:2000, banHappy:-3, banCrime:8, warRatio:20, warDays:180, warMin:90, warGrain:1, warSteel:1, warCoin:5000, warSoldier:0.5, memoryYears:10, queryHappy:-3, queryDays:15, happyMin:3, happyMax:5, laborMin:-10, laborMax:-20, healthMin:-0.5, healthMax:-1},
+ "离断":{dep:1.5, back:8, backLabor:-45, backHealth:-4, backArmy:-35, off:5, banCoin:20000, banSteel:4000, banHappy:-6, banCrime:15, warRatio:12, warDays:180, warMin:90, warGrain:2.5, warSteel:2.5, warCoin:10000, warSoldier:1, memoryYears:5, queryHappy:-5, queryDays:25, happyMin:5, happyMax:7, laborMin:-20, laborMax:-30, healthMin:-1.5, healthMax:-2},
+ "绵面":{dep:1, back:6, backLabor:-50, backHealth:-5, backArmy:-40, off:3, banCoin:25000, banSteel:5000, banHappy:-8, banCrime:20, warRatio:10, warDays:180, warMin:90, warGrain:3, warSteel:3, warCoin:12000, warSoldier:1.2, memoryYears:3, queryHappy:-6, queryDays:30, happyMin:6, happyMax:8, laborMin:-25, laborMax:-35, healthMin:-2, healthMax:-3}
+};
+const SELL_PRICE = {grain:5, steel:16, ore:8, wood:6};
+const PRICE_PROB = [
+ {chg:100, p:0.35},{chg:70, p:3.65},{chg:50, p:4.25},{chg:20, p:4.75},{chg:10, p:4.65},{chg:5, p:5.15},
+ {chg:0, p:38.4},{chg:-5, p:6.45},{chg:-10, p:5.65},{chg:-20, p:6.65},{chg:-50, p:7.85},{chg:-70, p:6.75},{chg:-100, p:5.45}
+];
+const SHOP = [
+ {name:"治安护盾（30游戏日）", price:"76500货币", desc:"抵抗治安事件的护盾。持有治安护盾期间不发生隐蔽治安事件，正在发生的隐蔽治安事件暂停计算，且持有治安护盾期间强制每20游戏日才能随机一次发生治安事件的概率。"},
+ {name:"灾害护盾（30游戏日）", price:"58600货币", desc:"抵抗灾害发生的护盾。持有灾害护盾期间灾害刚开始3游戏日不会有人员伤亡，灾害持续时间减少45%，发生概率减少40%，造成损失减少55%。"},
+ {name:"清洁护盾（30日）", price:"98860货币", desc:"不去操心匡义行动的护盾。持有期间廉洁度低于90%则强制设为100%，因廉洁度导致的损失减少75%。"},
+ {name:"幸福护盾（30日）", price:"52860货币", desc:"不用操心民生的护盾。持有期间幸福度低于80则强制设为100再减少，降到80以下再强制设为100。"},
+ {name:"医疗护盾（30日）", price:"82000货币", desc:"不用操心医疗的护盾。有医院时免费医疗也按最大值创收且不消耗幸福度；灾害、疫情使35%人口免于医疗；无医院则强制医疗免疫。"},
+ {name:"木房屋修缮（1份）", price:"6000货币", desc:"将一座剩余寿命低于3年的木房屋剩余寿命强制增加至设计寿命。"},
+ {name:"牢固的房屋修缮（1份）", price:"9500货币", desc:"将一座剩余寿命低于3年的牢固房屋剩余寿命强制增加至设计寿命。"},
+ {name:"十分坚固的房屋修缮（1份）", price:"16000货币", desc:"将一座剩余寿命低于3年的十分坚固房屋剩余寿命强制增加至设计寿命。"},
+ {name:"救灾皮划艇（1份）", price:"75000货币", desc:"减少人员损失60%、田地损失15%。灾害后自动使用，一次后消失。"},
+ {name:"房屋修缮建材包（3份）", price:"96000货币", desc:"房屋剩余寿命低于2年时自动消耗使其增加1年，1份可用3次，每次冷却10游戏日。"},
+ {name:"钢化玻璃大棚（1份）", price:"388000货币", desc:"给20㎡耕地提供保护，灾害时坚持5-20游戏日，荒芜时排序值乘二。"},
+ {name:"100货币（1份）", price:"50木材", desc:"获得100货币。"},
+ {name:"150货币（1份）", price:"25矿石", desc:"获得150货币。"},
+ {name:"180货币（1份）", price:"30钢筋", desc:"获得180货币。"}
+];
+const MEDALS = [
+ {name:"敬，值得一笑的时代", effect:"幸福度每7游戏日内波动不超过6%，幸福度≤20%时额外减缓50%减少。", unlock:"达成【这杯敬你】后解锁。"},
+ {name:"这是属于你的家庭", effect:"每90游戏日内阻止一次社会事件或一次游行。", unlock:"达成【常回将军】后解锁。"},
+ {name:"鸟为什么会飞？", effect:"每游戏日50%概率直接阻止所有治安事件（隐藏治安事件仅限发生14游戏日内的）。", unlock:"输入兑换码“这是一个补偿”后解锁。"},
+ {name:"打过去，打过去，解放全国家！", effect:"提升科技额外+50%，每30游戏日直接阻止一次战争（世界大战除外）。", unlock:"达成【打得一拳开，免得百拳来！】后解锁。"},
+ {name:"在茫茫的人海里，我是哪一个", effect:"提升科技、军事额外+50%，战争中战胜率+20%，每30游戏日直接组织一次战争。", unlock:"达成【不需要你认识我，不渴望你知道我】后解锁。"},
+ {name:"赛先生", effect:"科技发展速度永久+10%，医疗效率永久+10%。", unlock:"信仰值降到20以下（开局除外）。"},
+ {name:"赛先生之敌", effect:"信仰值增长速度永久-30%，但幸福度每日永久-0.5。", unlock:"信仰值超过95。"}
+];
+const COLLECTIONS = [
+ {book:"《故乡》", buff:"幸福度每日增加0.5。", sents:[
+  {t:"我冒了严寒，回到相隔二千余里，别了二十余年的故乡去。", c:"首次进入游戏满30游戏日"},
+  {t:"深蓝的天空中挂着一轮金黄的圆月，下面是海边的沙地，都种着一望无际的碧绿的西瓜。", c:"累计建造10栋房屋"},
+  {t:"他的态度终于恭敬起来了，分明的叫道：“老爷！……”", c:"在国家积贫积弱时形成阶级固化"},
+  {t:"我想：希望是本无所谓有，无所谓无的。这正如地上的路；其实地上本没有路，走的人多了，也便成了路。", c:"累计建成100km交通线"}
+ ]},
+ {book:"《药》", buff:"爆发疫情时，损失减少10%。", sents:[
+  {t:"西关外靠着城根的地面，本是一片官地；中间歪歪斜斜一条细路，是贪走便道的人，用鞋底造成的，但却成了自然的界限。……", c:"爆发疫情时廉洁度低于20%"},
+  {t:"路的左边，都埋着死刑和瘐毙的人，右边是穷人的丛冢。两面都已埋到层层叠叠，宛然阔人家里祝寿时候的馒头。", c:"形成阶级固化且信仰值超过60时爆发疫情"},
+  {t:"分明有一圈红白的花，围着那尖圆的坟顶。", c:"信仰值超过80时爆发疫情且可用医院不足"}
+ ]},
+ {book:"《Star Rail》", buff:"民族自豪感每日增加0.5。", sents:[
+  {t:"「我因攻击常人所言的美德而被苛责。诚然我憎恨它，但我同样憎恨常人之罪恶。」", c:"廉洁度低于60时发生隐蔽治安事件，但民族自豪感高于80"},
+  {t:"但失败的人生同样是人生，他们有权品尝至最后。", c:"努力后人口仍锐减至0，此增益保留到下一存档。"},
+  {t:"当有机会做出选择的时候，不要让自己后悔。", c:"国家积贫积弱且国际声誉低于20时绝地打赢一场反击战"}
+ ]},
+ {book:"《查拉图斯特拉如是说》", buff:"民族自豪感每日增加1。", sents:[
+  {t:"我愿彼等有疯狂之行为，因之而屈伏，如此苍白色之罪犯然。", c:"廉洁度低于40时发生隐蔽治安事件，但民族自豪感高于70"}
+ ]},
+ {book:"《道德经》", buff:"发生战争的概率降低5%。", sents:[
+  {t:"上善若水。水善利万物而不争，处众人之所恶，故几于道。", c:"国际声誉高于80"}
+ ]}
+];
+/* ============ 成就表（全部收录；可判定的写判定键，其余留空待判） ============ */
+/* 格式: [名称, 显示说明, √后达成条件原文, 判定键] */
+const ACH_DEFS = [
+["第一话","我来也！！！","初次进入存档","enter"],
+["你们真会做生意！","接受外国商人的合作邀请。","","merchant"],
+["你们真热情！","盛情款待来访的外国使团/领导人。","","envoy"],
+["好……饿……啊……","粮仓已尽。","粮食总量为0及以下","grain0"],
+["反击！反击！","胜利属于我们！","赢下一场反击战","win1"],
+["我国药丸！","不好！国家败了！","在一场反击战中失败","lose1"],
+["好孤独…好寂寞…","少来点房子吧！","人房比抵达10%及以下","houseRatio"],
+["风在吼，马在叫……","黄河在咆哮！黄河在咆哮！","赢下五场反击战","win5"],
+["神级指挥！","永远拥戴！忠！诚！","赢下十场反击战","win10"],
+["伐伐伐伐伐木工","建立第一个伐木场。","","mill1"],
+["惹我光头强，揍你没商量","伐木场升级到满级。","","millMax"],
+["大森林伐木公司","…你不会就是李老板吧？","拥有十个伐木场","mill10"],
+["这是一条神奇的天路哎——","交通长度超过50km。","","road50"],
+["You are mine.","建立第一个采矿场。","","mine1"],
+["Mine!All Mine!","采矿场升级到满级。","","mineMax"],
+["家里有矿","高贵世家。","拥有三个采矿场","mine3"],
+["获得升级","这不是钢筋么？","获得第一个钢筋","steel1"],
+["要致富，先修路！","建立第一公里的交通线。","","road1"],
+["想成功，先发疯","埋头苦干往前冲！","木材、矿石、钢筋、交通线长度数值同时达到10000","all10k"],
+["乌托邦","人们很喜欢这里！","居民幸福度达到100（开局赠送的100居民幸福度除外）","happy100"],
+["反乌托邦","…我还是搬走吧。","居民幸福度低于20","happy20"],
+["我们的征途是星辰大海","拥有第一支军队。","","army1"],
+["横扫世界！","忠！诚！","连续赢得30场战役的胜利","win30"],
+["府兵制","令一个士兵劳作。","","soldierWork"],
+["募兵制","令士兵脱离劳作。","","soldierRest"],
+["按规交保险","定期维护公路/住宅。","","maintOnce"],
+["开家酒店！","建立第一所住宅。","","house1"],
+["基建狂魔","建立100所住宅。","","house100"],
+["豆橛子和线面的组合技","人口猛猛涨！","拥有100000人口","pop100k"],
+["啊哦，重开吧","All clear.","人口归零","pop0"],
+["爱来不来！","想好了！这次出去就别回来了！","和一个国家断交","diplBreak"],
+["幸会幸会","你好你好。","和一个国家建交","diplMake"],
+["朋友满天下","这就是人脉的力量！","同时和超过三十个国家建交","dipl30"],
+["传奇","有福同享。","（除开局外）没有和一个国家断交过","diplNoneBreak"],
+["亻尔女子","你好啊。","和三个国家建交","dipl3"],
+["孤岛奇兵","香火在……不好意思串台了。","（除开局外）没有和任何国家建交","diplNoneMake"],
+["没有税收的我们国家","김 할아버지의 은총.","税率为0","tax0"],
+["大楚兴，陈胜王","你做了错误的选择。","税率为50%","tax50"],
+["常税将军","税率为20%。","税率为20%","tax20"],
+["人民币，（      ）","卷走资产两万亿。","盖房是用来卖的，房子都卖了我还盖它干什么——发生事件【房子都卖了我还盖它干什么】后被揪出",""],
+["First blood","人口第一次出现减少。","","popFirstLoss"],
+["下雨啦！收衫啦！","第一次遇到降雨。","","weatherRain"],
+["雪！是雪！","第一次遇到降雪。","","weatherSnow"],
+["刮风咯——","第一次遇到刮风。","","weatherWind"],
+["好冷啊——","第一次遇到寒潮。","","weatherCold"],
+["要被吹走了——","第一次遇到暴风雪。","","weatherBliz"],
+["打雷了！","第一次遇到雷阵雨/雷电。","","weatherThunder"],
+["啊啊啊啊——放我下来——","第一次遇到台风/热带风暴。","","weatherTyphoon"],
+["一波未平，一波又起","…你犯天条了？","在一个台风尚未结束之时又遇到一次台风",""],
+["一波未平，亿波又起","…你真犯天条了吧？","同时遭遇三起台风",""],
+["面朝黄土背朝天","新开垦第一块耕地。","","farm1"],
+["最可爱的人","致敬！","在一场大规模疫情中成功对抗病毒","plagueWin"],
+["疫情公司","发生第一次疫情。","","plague1"],
+["哦不！口罩事件！","疫情持续超过一年未解决。","","plagueLong"],
+["全员阵亡……","疫情时全部人口死亡。","","plagueAllDie"],
+["我太想进步了…","这些是咱的一些心意，您看我这事……","廉洁度低于20%而这段时间经济消耗超过300000货币",""],
+["匡义！","发动一次匡义行动。","","kuangyi1"],
+["大捷！","发动一次匡义行动并取得了一些成效。","","kuangyiSuccess"],
+["消耗战","持续发动匡义行动超过十年。","","kuangyi10y"],
+["免费医疗，普惠大众！","开启免费医疗选项。","","freeMed"],
+["报废了！！","交通线耐久耗尽。","","roadBroken"],
+["大地在移动！","第一次遇到地震。","","weatherQuake"],
+["蝉在鸣叫","第一次遇到高温。","","weatherHeat"],
+["龟裂","第一次遇到干旱。","","weatherDrought"],
+["决堤","第一次遇到洪水。","","weatherFlood"],
+["防线全面崩溃","坏消息，不缺水了。更坏的消息，不缺水了。","遇到三次洪水","flood3"],
+["高温黄色预警","高温不适宜工作！","遇到持续15日的高温","heat15"],
+["高温橙色预警","高温真的不适宜工作！","遇到持续25日的高温","heat25"],
+["高温红色预警","高温更不适宜工作了！","遇到持续超过30日的高温","heat30"],
+["广积粮","粮食第一次减产。","","grainFirstDrop"],
+["是空调！我加了点空调！","购买第一台空调。","","ac1"],
+["厉行节约…？","主席您的办公室在楼上。","在触发【高温黄色预警】之后仍然不安装一台空调",""],
+["Catch catch","抓捕一名犯罪嫌疑人。","","catchCriminal"],
+["何不食肉糜？","你诗人啊？","在触发【高温红色预警】之后仍然不安装一台空调",""],
+["台下观众欣喜若狂啊","空调！空调！","在触发【高温黄色预警】后安装一台空调",""],
+["雄关漫道真如铁","而今迈步从头越。","经济、粮食任意一项从0回升超过20000","comeback20k"],
+["我一分都没敢花，穷怕了","你承认这是你家冰箱了？！","连续三次匡义行动取得成效","ky3"],
+["摆正身位","交给我如此重担，当然要以身作则……","连续五次匡义行动取得成效","ky5"],
+["起来！前进！","居民幸福度回升超过20。","","happyRise20"],
+["我这人各个有情有义","集合！","拥有（超过）108人的军队","army108"],
+["Rock star","GTA Behavior.","犯罪率超过80%","crime80"],
+["斩立爵","拖出午门，斩首示众——","犯罪率三天内下降超过40%","crimeDown40"],
+["严打期间还敢顶风作案","给你一辆老普桑。","犯罪率三天内下降超过60%","crimeDown60"],
+["Los Angeles","…不说了，你真厉害。","对火灾坐视不管",""],
+["还没平A的棋子高","斩立爵，凯撒在叫你。","拥有100人以上军队，但战胜率低于30%","army100low"],
+["Egypt","我其实挺好奇的，你怎么养的这些人啊？","拥有200人以上军队，但战胜率低于20%","army200low"],
+["New York","经济繁荣了，另一项令人不满的东西也繁荣了……","经济超过8000000货币，但犯罪率超过80%","richCrime"],
+["UXA BEHAVIOR","在国际信誉低于20点时发动对外战争。","","warLowRep"],
+["我这是正义的！","在国际信誉高于80点时发动对外战争。","","warHighRep"],
+["YARARARA","即使前路遥远无边，我也不会就此止步。","在胜率较低（或近乎匹敌）时，连续取得16次胜利","win16"],
+["我是因为某些迫不得已的原因……","我完全可以当他人生的引导者，不是吗？就像我培养你们一样。","在攻陷一个阵营对立的国家后，强迫其国民接受自己的教育",""],
+["药王慈怀","建木生发，莳者一心，同登极乐……","发生大规模疫情类疾病，但国民离奇的没有因为疾病而损失过多人口",""],
+["献出我血以没宿仇……","献出我心射杀不义！天弓啊，为折足之狼垂眸！","达成【药王慈怀】后发动一次匡义行动并取得成效",""],
+["Fxxk C█F","做干净的█赛。","进行文化教育建设，但廉洁度小于等于30%",""],
+["我的猫…不胖…","你们不要再说          了，它已经比明天瘦了QAQ","人口较少，但粮食消耗量较大",""],
+["黄紫风尚","搭档你的品味真不错！（IP：哀██榭）","尝试在兑换码中输入以下内容任意一句：“爱上雷神”“Isolation”“黄紫”“毁灭”","easter"],
+["我才没有又哭又闹","急得内心崩溃，又哭又闹，呜呜呜呜，好可怜啊。","在战败后继续挑起战斗，然后再次战败，连续三次及以上",""],
+["账号封禁中","这把玩的有点大了，一点都没剩下……我的76个账号，全没了……","连续挑起战斗十次及以上，然而没有一次战胜",""],
+["开█者，大运来咯","目标已就位，出击！","与自己建交的国家以非一般战争获利原因挑起非侵略性军事活动，反而攻陷了部分土地",""],
+["第七日，赐予「尊严」…","即将见证…【太初有为】！","在一个建交超过10年的国家遭到攻击后，立刻对攻击者进行火力覆盖式打击",""],
+["三重面相的灵魂啊…","敬请聆听我的发问。","在廉洁度低于30%时连续在3游戏日内发动至少30次匡义行动",""],
+["孩子们，我要去二次元咯！","“将军！”“可惜——将不了一点。”（笑点+1）","在一次世界大战中以微弱差距战败",""],
+["孩子们，我还没死呢…","你们有什么义气啊友情啊，全都冲我来吧！","挑起一次世界大战并战败后，遭到他国攻打",""],
+["我的养老金账户！","但是——注销一位老人的养老金账户，她的良心难道不会痛吗？","挑起一次世界大战，然后付出巨大代价",""],
+["我甚至会腰间盘突出…","毁灭的权能里，包含治好腱鞘炎的力量吗？","挑起一次世界大战，持续至少10年，并且每年有80%及以上的决策针对这次世界大战",""],
+["筑城者的劣石，一文不值","我任命运拨转轮盘，孤注一掷，遍历死地而后生！","在世界大战中，以微弱差距战胜敌方国家联盟",""],
+["请各位思考我的一个问题…","白昼与黑夜相等吗，义人同罪人相等吗？倘若人生来软弱，弱者们又该从哪位神明处寻得安宁？","在世界大战中参与反抗，以温和手段对待受波及群众，但对敌方国家采取如火力压制等的暴力手段",""],
+["观隅反三，君命无二…","…凭城借一！","在临时准备后才加入世界大战",""],
+["3927698","五百年来，我都记得那个眼神……","在五百游戏日（及以上）前被强国（差距较大）击溃，五百游戏日（及以上）后战胜此国家",""],
+["未抵已抵，我见已见","我见得太多，已经笑不出来了。","在经历许多事情后，由一个爱好和平的国家转变为一个战争发起国",""],
+["常回家看看","这个…是留给我儿子的…","现实时间到达2月1日至2月15日之间——别忘了回家看看。此成就每年5月1日至（次年）1月15日重置，并可以重复获得。","homeVisit"],
+["FAMILY","树大挡雨，人伟避灾。","达成两次【常回家看看】","home2"],
+["常回将军","战无不胜啊将军。","达成三次【常回家看看】","home3"],
+["自讨苦吃","回旋镖还是TNND扎在自己身上了。","在超越敌国后被敌国攻打并战败",""],
+["Amazing!","Excellent!","在敌国快要超越时拉开较大差距，至少三次",""],
+["这杯敬你","敬欢笑，敬悲泣，敬繁荣璀璨的时代。","——敬，值得一笑的时代。在经历高速发展后爆发大规模游行，后幸福度重回90%及以上",""],
+["经济！搞经济！","经济超过30000货币。","","money30k"],
+["改革开放","引进来，走出去。","在达成【你们真会做生意！】或/及【你们真热情！】后经济超过500000货币",""],
+["我只是说几句话，哪想到ta这么脆弱","躲在名为“互联网”的墙壁后面，人就可以毫无保留的展示自己的嫉妒和恶意，为无足轻重的观点分歧，在互联网上演绎着欢喜、愤怒和悲伤。","互联网覆盖率较高时爆发谣言，使国民产生因谣言而死亡的事件",""],
+["ta的死活关我什么事","而在银河的另一端，公司正在对███邦联进行轰炸，人们龟缩在废墟里，连一滴干净的饮水也得不到，为明天和死亡哪个先来而颤抖。这样的宇宙…幸运和不幸的反差，太刺眼了。","互联网覆盖率较高时爆发战争，但国内不闻不问，并持续至少三个游戏月",""],
+["义的勇者，生的斗士","今日我若冷眼旁观，他日祸临己身，则无人为我摇旗呐喊。","在国家弱小时出兵驰援他国",""],
+["假把式","死者最后收到的一条信息是“”那咋了？”。","颁布互联网管理相关文件，但并没有落到实处",""],
+["一个人如果能幻化成一万个角色…","…那ta本来的样貌还重要吗？","见证至少五起因为互联网导致的案件",""],
+["Welcome to the world","Welcome, THE CREATOR.","国民幸福度持续达到100%，持续至少10游戏月",""],
+["Time to light up!","今夜天翻地覆？无碍！这次永不落幕，光焰闪耀星穹！","互联网覆盖率超过80%（含），且国民幸福度大于等于95%，持续至少三个游戏月",""],
+["这是什么工程啊","好好好，麻绳专挑细处断。","在救灾、遇灾时交通线耐久耗尽",""],
+["别乱搞啊！","已经很不容易了！","在人房比大于300%（人口为房屋可容纳数*3）时房屋耐久耗尽",""],
+["…等会儿吧","不是不想救，是救不了啊！","在准备救灾时达成任意一项：交通线可用长度为0、经济为0、粮食为0",""],
+["麻绳专挑细处断","别搞别搞。","在准备救灾时同时达成：交通线可用长度为0、经济为0、粮食为0",""],
+["帮大忙了","真好！","在人口触发寂寞时房屋耐久度耗尽导致寂寞被解除",""],
+["这是攒了多久","连续发动三次匡义行动均取得成效。","","ky3b"],
+["“新世界的大门”","第一次获得暗得代币。","","darkToken1"],
+["贸易逆差","第一次通过暗得渠道购买商品。","","darkBuy1"],
+["奉旨销烟","一日不绝，本大臣一日不回。","第一次销毁从暗得渠道购买的商品",""],
+["但我听见他们在笑","笑啊，开怀大笑吧！","发生因为互联网导致当事人轻生的案件，但相关人员并没有负罪感。——笑啊？为什么又不笑了呢？",""],
+["笔是可以杀人的","“笔能杀人……笔能杀人……”","发生至少三十起因为网络暴力导致的轻生案件",""],
+["烟馆遍地","第一次获得【成瘾】机制。","","addiction1"],
+["刀尖上的舞者","如果他打不中我，那他就死定了。","动用专门警力进行禁绝",""],
+["要想富，先修路","老话了。","交通里程≥1km","road1b"],
+["条条大路通罗马","你的路网已经可以绕地球一小圈了。","交通里程≥100km","road100"],
+["基建狂人","你管这叫国家？这叫工地。","累计建造≥1000栋房屋","houseCum1000"],
+["基建魔鬼","混凝土已经淹没了大地。","累计建造≥10000栋房屋","houseCum10000"],
+["世界第八大奇迹","你的公路网可以绕地球一圈了。","交通里程≥40000km","road40000"],
+["百村联盟","恭喜你，是个镇长了。","总人口≥100","pop100"],
+["千人之城","恭喜你，是个市长了。","总人口≥1000","pop1k"],
+["万人之上","恭喜你，是个省长了。","总人口≥10000","pop10k"],
+["十万百姓","恭喜你，是个诸侯了。","总人口≥100000","pop100kb"],
+["百万雄师过大江","不是军队，是百姓。","总人口≥1000000","pop1m"],
+["千万人口","一千万，什么概念？","总人口≥10000000","pop10m"],
+["亿人之上","这个项目，我王多鱼投了。——啥？这一个亿是人口？","总人口≥100000000","pop100m"],
+["第一桶金","开始有钱了。","经济≥1000","money1k"],
+["万元户","能吹一辈子——活动已结束。","经济≥10000","money10k"],
+["富可敌国","你的钱比一些国家GDP还高。","经济≥10000000","money10m"],
+["富可敌球","金币！我要用金币买下一整个星球！","经济≥100000000","money100m"],
+["新兵小子","第一个兵。","军队人数≥1","army1b"],
+["百夫长","一百个兄弟。","军队人数≥100","army100"],
+["千军万马","一千个兄弟。","军队人数≥1000","army1k"],
+["十万大军","你已经是诸侯了。","军队人数≥100000","army100k"],
+["百万雄师","你已经是霸主了，去争天下吧。","军队人数≥1000000","army1m"],
+["钢铁洪流·终极","世界第三军事强国。","军队人数≥10000000","army10m"],
+["燧人氏","你就像冬天的一把火。","科技≥10","tech10"],
+["四大发明","造纸、火药、印刷、指南针。","科技≥50","tech50"],
+["工业革命","蒸汽机轰轰轰！","科技≥100","tech100"],
+["信息时代","互联网！","科技≥500","tech500"],
+["星辰大海","我们的目标是——宇宙！","科技≥1000","tech1000"],
+["星际迷航","你的科技已经能摸到天了——手可摘星辰。","科技≥10000","tech10000"],
+["This is OUR game!","登顶榜一！","输入兑换码“官方话题登榜第一”后解锁","codeThis"],
+["Rare Made","专业制造。","输入兑换码“lkjy制造”后解锁。下一个兑换码是：“ALways popular”。","codeRare"],
+["良田千顷","一眼望不到边。","耕地≥10000㎡","farm10k"],
+["万亩良田","你的地比一个县还大。","耕地≥1000000㎡","farm1m"],
+["粮满仓","仓廪实而知礼节。","粮食储备≥100000","grain100k"],
+["陈粮万石","够吃三辈子了。","粮食储备≥10000000","grain10m"],
+["辉煌不再","忆昔开元全盛日，小邑犹藏万家室。","达成【陈粮万石】后粮食储备量下降至6000及以下",""],
+["神农在世","五谷丰登。","耕地≥100000000㎡","farm100m"],
+["广厦千万间","大庇天下寒士俱欢颜！","累计建造≥500栋房屋","houseCum500"],
+["杜甫点赞","风雨不动安如山。","连续5年无房屋倒塌",""],
+["钉子户","我就不搬！","单栋房屋寿命超过设计年限2倍以上",""],
+["不恤民生","床头屋漏无干处，雨脚如麻未断绝。","建造木房屋后不进行维护",""],
+["豆腐渣工程","一吹就倒。","房屋寿命在5年内归零",""],
+["十全十美","十项全能。","任意10项数值同时≥10000",""],
+["六边形战士","六边形战士，名副其实。","人口/经济/科技/交通/军队/幸福度≥10000",""],
+["千秋万代","你的国家已经存在了100年。","游戏天数≥36500天","day36500"],
+["万岁万岁万万岁","千年王国。","游戏天数≥365000天","day365000"],
+["与天斗其乐无穷","生存100天。","游戏天数≥100天","day100"],
+["十年之约","生存10年。","游戏天数≥3650天","day3650"],
+["百年国祚","生存100年。","游戏天数≥36500天","day36500b"],
+["你溢出了","Infinity.","游戏天数达到整数限制之上",""],
+["你咋搞的？？","F12发力了。","游戏天数达到整数限制之下",""],
+["你是不是用了错误的服务器？","存档导入时导入失败。","","importFail"],
+["你在找什么？登录按钮吗？","没有，别找了。","超过游戏时间一年没有任何操作",""],
+["突发新闻","遇难15976人……遇难10341人……遇难4488人……","遇到里氏震级八级的地震","quake8"],
+["还是曾经那个少年…？","他的态度终于恭敬起来了，分明的叫道：“老爷！……”","在国家积贫积弱时形成阶级固化",""],
+["同志们！","党和人民考验我们的时候到了！","在达成【突发新闻】后积极组织救灾",""],
+["收到请返航！","我已无法返航，你们继续前进……","在实力悬殊、敌强我弱的情况下，消耗巨大代价打赢一场反击空战",""],
+["我有两个梦想","歌唱我们亲爱的祖国，从今走向繁荣富强……","在连续饥荒之后，通过各种措施使粮食产量突破28631万",""],
+["建国大业","外国人能搞的，我们凭什么不能搞？","科技水平突破1966","tech1966"],
+["看，这是我们的国家！","使国家综合实力在70个游戏年内大幅提升。","",""],
+["活着","所以生命啊，它苦涩如歌……","在国家内忧外患之时，人民幸福度和财富都十分低",""],
+["恭喜恭喜","每条大街小巷，每个人的嘴里……","战争过后，人民幸福度等遭受重创",""],
+["绝地逢生","投之亡地然后存，陷之死地而后生。","在几乎没有胜算的情况下，成功发动一次匡义行动并取得成效",""],
+["好人就得让人拿枪指着？","我来这儿只做三件事，公平，公平，还是他█的公平！","开局连续三次匡义行动均取得成效",""],
+["历史的两面","他是英雄吗？不是。他是罪人吗？也不是。","连续发动匡义行动，使廉洁度不低于90%",""],
+["不需要你认识我，不渴望你知道我","功成不必在我，功成必定有我。","达成【打得一拳开，免得百拳来】后，经济、军事等实力大幅提升",""],
+["怒（植物）大X出奇迹！","我们伟大的开发者正在给自己开盒……","收集所有的开发者的坦白",""],
+["ikjy","…你在挑衅谁？","尝试在兑换码中输入ikjy","easter"],
+["lkjy","像啊，很像啊。","尝试在兑换码中输入lkjy","easter"],
+["这次一定","Subscribe for a cookie :D","尝试在兑换码中输入Subscribe 或 关注","easter"],
+["Potato Server","Cooked Server!","尝试在兑换码中输入长度超过256个字符","easter"],
+["解放双手","啊哈哈哈哈哈哈哈——","启用省心功能","easyMode"],
+["XX人,肉干厂","体会到断句的重要性了吧？","尝试在兑换码中输入肉干","easter"],
+["快乐学习生活","尽在AcWing！（本游戏与AcWing及其开发者无关）","尝试在兑换码中输入AcWing","easter"],
+["有了金坷垃…","…小麦亩产一万八！","进行一次对外贸易后，粮食恰巧迎来丰收",""],
+["蓝瘦香菇","你怎么走的这么惨啊呜呜哈哈哈哈哈……","在和一个国家断交之后，这个国家在30个游戏日内覆灭",""],
+["你的判决早已写好","你违了法！你背叛了你的国家！","在廉洁度低于30时，发起听证会",""],
+["窝窝头！","一块钱四个！嘿嘿～～","进行十次对外贸易，且每次定价都很低",""],
+["唱跳rap……","…你练习还挺久的哈。","在研发一项科技技术后，等两年半及以上才研发第二项科技技术",""],
+["天选之人","适合晾衣服！","连续30天天气为晴","sun30"],
+["雨神降临","不缺水了，但要做好防洪工作。","连续7天天气为降雨类","rain7"],
+["冰封王座","听我的，下回别住北美洲了。","连续5天天气为暴风雪","bliz5"],
+["雷打不动","…你是在渡劫吗？","连续3天天气为雷阵雨或雷电","thunder3"],
+["风一样的男子","留我独自在风中凌乱吧。","连续3天天气为风灾类","wind3"],
+["地震专业户","一年内遇到3次地震。","游戏时间365天内遭遇≥3次地震","quake3"],
+["海啸来了！","风浪越大鱼越贵！","首次遭遇海啸","tsunami1"],
+["海啸又来了！","鱼越贵个啥啊抓紧回港！","第二次遭遇海啸","tsunami2"],
+["海啸三连","不许也不能下次一定和下次丕定了。","游戏时间365天内遭遇≥3次海啸","tsunami3"],
+["时运不济","能不能再坚持一会儿……","连续3次灾害的“3天缓冲期”过后，第4天均造成人口死亡",""],
+["他才六岁！他只是个六岁的孩子！","你听着！你将会作为屠夫而被世人记住！","连续发动非正义的战争，致使30000及以上的人口死于非命",""],
+["世界的刽子手","即便情况如此惨烈，我们也对███部分行动提出过异议，但这远远不等于消灭一个族群的意图，事实并非如此。","面对非正义的战争进行谴责，但并没有做出任何实质性举动",""],
+["命运的眷顾","这就是天命！","连续3次灾害全程在缓冲期内未造成人口死亡",""],
+["大难不死","厉害！厉害！","单次灾害期间人口死亡数为0",""],
+["必有后福","触底反弹。","【大难不死】达成后30天内总人口增长≥10%",""],
+["必有补刀","别笑，你试你也过不了第二关。","【大难不死】达成后30天内总人口减少≥10%",""],
+["祸不单行","哦吼，洗洗睡吧。","同一时刻两种灾害同时进行（如地震+洪水）",""],
+["祸从天降","…说不定是幻觉，一定是我还没睡醒……","同一时刻三种灾害同时进行",""],
+["欧皇","万国来朝！","连续10次随机事件均为正面",""],
+["非酋","苟且存活…","连续10次随机事件均为负面",""],
+["Hello World!","建设总有很多个第一次。","同时完成：建设第一所伐木场、采矿场、住宅、耕地","helloWorld"],
+["耕地呢？救一救啊！","啊啊啊啊啊！！！","在耕地面积＞50平方米时粮食连续五天粮食出现亏损",""],
+["好方","耕地面积同时为4、5、6、9的倍数。","",""],
+["Not Found","ERR_NAME_NOT_RESOLVED,ERR_CONNECTION...","耕地面积达到404平方米","farm404"],
+["不缺粮食了！","粮食产量up up！","耕地面积达到32位整数限制（2147483647）及以上","farmMax"],
+["立即行动，歼灭千年虫","www.year2000.gov.hk，帮助我们。（并非）","游戏内时间来到1998到1999年",""],
+["彻夜难眠","死守阵地。","游戏内时间来到1999年12月31日",""],
+["我们胜利了！","好！","游戏内时间来到2000年1月1日",""],
+["2038问题","32位的噩梦。","游戏内时间来到2038年1月19日",""],
+["…解决了","…不过幸好你用的是64位。","游戏内时间来到2038年1月20日",""],
+["相约九八","尽管这个游戏里时间不怎么准确。","游戏内时间来到1997年12月31日至1998年1月1日",""],
+["登，登登登登","性能一倍，成本一半！","游戏内时间来到1968年7月18日",""],
+["Start Windows 95","Make it easier.","游戏内时间来到1995年8月24日",""],
+["猜猜这个崭新的系统需要多少Money？","Only $99!（非广告）","游戏内时间来到1985年11月20日",""],
+["New System","一切的起点。","游戏内时间来到1984年1月24日",""],
+["这是伟大的时代！","一切都将焕发新生！","游戏内时间来到2001年10月25日",""],
+["先别删，万一后来的人喜欢呢？","时代的落幕。","游戏内时间来到2014年4月8日",""],
+["拒绝承认","一旦承认，就是丧权辱国。","游戏内时间来到2016年7月12日",""],
+["全员戒备","这是个并不和平的时间。","游戏内时间来到2019年6月9日",""],
+["风浪前夕","起初人们还只是认为这只是一场小小的流行性感冒……","游戏内时间来到2020年1月",""],
+["全面戒备","这必定不是一场容易打赢的仗……","游戏内时间来到2020年2月",""],
+["十日会战","全员检验，绝不放过。","游戏内时间来到2020年5月14日",""],
+["全面开展","全国铺开，为民而战！","游戏内时间来到2021年8月",""],
+["我们赢了…","…这不是一场容易的仗。","游戏内时间来到2023年1月8日",""],
+["你永远无法达到达成成就的真实","不信？不信就试试看咯。","游戏内时间来到520年13月14日——好浪漫，然而不可能咯。",""],
+["浪漫，至死不渝","优雅，永不过时。","达成成就【你永远无法达到达成成就的真实】——不管是用什么手段。",""],
+["马拉松","史诗级别的马拉松。","游戏内时间与现实时间追平",""],
+["马拉松&兴奋剂","史诗级别的马拉松，不过你开了挂。","达成【马拉松】后系统时间突然变化超过10天，或者系统时间与在线标准时间差额超过10天",""],
+["Delete","谁删除了我不说。","存档文件中有成就被删除",""],
+["Achievements List","我建议你投一份简历。","存档文件中包含并不存在的成就名",""],
+["Add & Change","可以啊，还能看懂我们的存档TXT（尽管防护程度不怎么高）。","存档文件中有成就被篡改、通过非系统手段新增",""],
+["知错就改","我们撤回了一份发给你的无薪资待遇无应酬要求程序员offer。","完成任意一项：在达成【马拉松&兴奋剂】后，改回系统时间并删除存档中的【马拉松】以及【马拉松&兴奋剂】（不获得【Delete】）；在达成【Delete】后恢复被删除的成就；在达成【Achievements List】后撤回不存在于原版的成就；在达成【Add & Change】后撤销非法修改。",""],
+["红线蹦迪","…你很勇哦。","同时达成【知错就改】的所有触发条件。",""],
+["红屏！给我红屏！","我要扫盘，盘掉线了，我要红屏。","同一时间同时达成【马拉松&兴奋剂】+【Delete】+【Achievements List】+【Add & Change】（必须同一时间达成，不能不同时间全达成）。",""],
+["2233","恭喜！你这个B…………站用户。（本游戏与Bilibili及其企业无关）","科技水平数值达到2233。（本游戏与Bilibili及其企业无关）","tech2233"],
+["永远无法达到的真实","这不可能！","达成除了【Add & Change】外的所有成就。",""],
+["根本没有这样的匡义行动！","你只是怕了。","每当人口幸福度等间接反映廉洁度的数值下降时就发动匡义行动，至少五次——就算廉洁度并未下降。",""],
+["FDI OPEN THE DOORS!","FREEZE!","30个游戏日内每天发动至少一次匡义行动。",""],
+["劳士外交","你们的总统有个二十米长的泳池……","进行外交谈判，但廉洁度小于等于30%。",""],
+["秋天的怀念","要好好活…好好活……","在秋季（游戏时间7到9月）期间经历至少1起里氏震级6级及以上的地震，或者其他的灾难性天气。",""],
+["21号战斗机","在一次反击空战中，我方被击毁战斗机数量为21架及以上。","",""],
+["好主意","耕地面积为位数不小于3的回文数。","",""],
+["I say","We will,we will...","在所有的反击战中胜利，至少30场。",""],
+["x x xxx","xx x xxx","富有节奏感！——在至少50场反击战中取胜。",""],
+["为什么要演奏春日影？","为什么啊啊啊啊？！","在春季（游戏时间1到3月）期间达成【灾难之影】，或满足【灾难之影】的达成条件。由于【灾难之影】是计算的上一年，因此在每游戏年1月1日计算上一年是否满足要求。",""],
+["兰顿蚂蚁","状态机卡住了？重启一下！","开启自动决策后，决策AI累计做出10次及以上的重复操作。",""],
+["宴请…不了八方","累计拒绝外国来访者超过三十次。","",""],
+["这是钢丝球吗？","什么？这是你的高架啊，那没事了。","交通线覆盖率超过95%。",""],
+["那是飞机吗？","见证你的国家的飞机首飞。","",""],
+["生死虚实…","在连续五次反击战败后，反击成功一次。","",""],
+["…一念之间","后悔了，应该去买彩票的……","胜率=50%时获胜。",""],
+["一念之差","嘿，您猜怎么着？","胜率=50%时战败。",""],
+["差一点","是不是还差一个好友助力啊？","胜率比敌方低≤1%时战败。",""],
+["绝地翻盘","赢了，就是完胜！","胜率低于敌方≥20%时获胜。",""],
+["心如止水","我认识一个治面瘫的。","连续30天幸福度波动=0。",""],
+["完美天气","Perfect.完美通关！","游戏时间365天内无任何破坏性天气。",""],
+["灾难之影","Miss Miss Miss","游戏时间365天内，每当破坏性天气可以发生时都发生破坏性天气。",""],
+["宴请八方","累计邀请外国来访者超过三十次。","",""],
+["万国来朝","哈哈哈哈哈，这才是强国风范！","外国累计来访者超过100人。",""],
+["是的，应该这样！","厉害！——然而你可能成功了就拿不到这个成就了。","在达成【你在找什么？登录按钮吗？】后尝试导入存档。",""],
+["恭喜你！出新手村了！","游戏时间超过三年。","","day3y"],
+["恭喜你！啥都没动出新手村了！","厉害啊，你也是个能独当一面的玩家了吧。","游戏时间超过三年，然而玩家并没有任何操作。",""],
+["蛋白质是牛肉的四五倍","嘎嘣脆，鸡肉味。","触发饥荒II。","famine2"],
+["这是一个艰难的时代","新三年，旧三年，缝缝补补又三年——但这三年真不好过……","触发饥荒I。","famine1"],
+["你是个甚么王！","我们的苦你看不见吗？","触发饥荒II后不作为，导致升级为饥荒I。",""],
+["甚么个事","你现在再搞又有什么用呢？","达成【你是个甚么王！】后采取手段，将饥荒I降级为饥荒II。",""],
+["……","…再无话说。","达成【甚么个事】后解决了饥荒。",""],
+["我们知道你在努力","一起干，一起干！","触发饥荒I后玩家努力作为，然而三年内并没有解决饥荒。",""],
+["干，接着干！","挑起担，抗起水！","触发饥荒II时玩家就积极作为，然而升级至饥荒I或持续三年未解决。",""],
+["Everything that kills me makes me feel alive","置之死地而后生。","触发饥荒I后半年内解决饥荒。",""],
+["U+200D","?????，???????。","解析：“你在干什么，是不是纯随机的。”——除了导出存档外没有任何操作。",""],
+["No Command","Please recovery and reboot.","导入存档，然而存档文件内没有任何内容。",""],
+["Unable to write","“0x00007FF8B6E9AC68”指令引用了“0x00007FF865683EB0”内存。该内存不能为“read”。","导入存档后写入内容时失败，或在导出存档时未能成功导出。",""],
+["What r u doing???","你是不是给我们做免费的压力测试呢？","存档连续导出导入三次然而并没有玩家手动操作的痕迹。——医疗0开发，伐木场、采矿场0座，住宅0所，交通线0km，建交国家0个。",""],
+["打得一拳开，免得百拳来！","在国家积贫积弱之时发动反击战争并战胜。","",""],
+["Fire Fox","在游戏时间一个月内遇到三次火灾。","",""],
+["我火了！（物理）","在游戏时间三个月内遇到五次火灾。","",""],
+["BSOD","在游戏时间一个月内遇到所有破坏性天气。",""],
+["Microsoft眼里的IE","交通线长度超过500km然而没有任何一次修复、维护。",""],
+["Windows ME（迫真）","良机无限。","交通线修建后进行维护，但最后报废，持续三次。",""],
+["Check in","成功导入存档。","","importOk"],
+["Check out","成功导出存档。","","exportOk"],
+["WARNING","Can't keep up!Is the server overloaded?","游戏FPS≤1。",""],
+["Oh myy pccccccc","你存了多少东西？","尝试导出存档时因内存不足而被迫放弃。",""],
+["该关些页面了","性能有点烂，开得有点多。","尝试导入存档时因运存不足而被迫放弃。",""],
+["编者还欠费功夫","我已经没什么能教给你的了。——不要忘了存档！","同时满足以下条件：总人口超过一亿人，交通线超过10000km，木材、矿石、钢筋超过一百万个，伐木场、采矿场全部升级到满级，和超过50个国家建交，军队人数超过300万人且无一人劳动，劳动人口超过6600万人，经济超过100000000货币。",""],
+["我很欣慰","你做到了！","达成【编者还欠费功夫】后导出了存档。",""],
+["Unlocked!","达成除【Level Clear!】外所有成就。",""],
+["Level Clear!","达成所有成就。",""]
+];
+/* ================= 引擎 ================= */
+let S = null;
+let timerId = null;
+let curTab = "overview";
+let modalStack = [];
+
+function freshState(){return {
+ appVer:"1.8", name:"", started:false, day:0, date:0,
+ paused:false,
+ money:0, wood:6, ore:0, steel:0, grain:0,
+ pop:0, labor:0, military:0, milWorking:false,
+ mills:[], mines:[], farms:0, houses:[], roads:0,
+ tech:0, happiness:100, health:100, crime:0, rep:50, pride:50, belief:50,
+ mood:"平稳", income:0, cost:0,
+ integrity:80, tax:10, social:0, freeMed:false, medFee:0,
+ internet:{backbone:0,dc:0,base:0,cable:0},
+ schools:0, hospitals:0, consult:0, special:0, occ:0,
+ shields:{security:0,disaster:0,clean:0,happy:0,medical:0},
+ inv:{woodRep:0,firmRep:0,strongRep:0,kayak:0,kit:0,greenhouse:0,ac:0},
+ codesUsed:{}, ach:{}, medals:{}, sentences:{}, confessions:{},
+ memories:[], gfj:0, darkToken:0, token:0,
+ special:{}, banDays:{}, warDay:{},
+ logMode:"detail", autoSave:false, autoSaveMin:1, easyMode:false, autoDecide:false,
+ log:[],
+ nations:[], stats:{wins:0,losses:0,make:0,break:0,catch:0,harvest:0,exports:0,visitors:0,refused:0,fortune:0,misfortune:0},
+ flags:{}, weather:{current:"晴",firstRain:false,firstSnow:false,firstWind:false,firstCold:false,firstBliz:false,firstThunder:false,firstTyphoon:false,firstQuake:false,firstHeat:false,firstDrought:false,firstFlood:false},
+ famine:"", plagueDays:0, parade:0, gfjCount:0, lastSave:0,
+ warning:0, cities:1, strata:50, enemy:1.3, hearing:null, hearingTend:50,
+ memoryYears:{}, addMem(text,positive){}
+};}
+
+const $ = id=>document.getElementById(id);
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function rnd(a,b){return a+Math.random()*(b-a);}
+function ri(a,b){return Math.floor(rnd(a,b+1));}
+function fmt(n){if(!isFinite(n))return"∞"; n=Math.round(n*100)/100; return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g,",");}
+function isLeap(y){return (y%4===0 && y%100!==0) || (y%400===0);}
+function daysInMonth(y,m){
+ return [31, isLeap(y)?29:28,31,30,31,30,31,31,30,31,30,31][m];
+}
+function fromDayCount(n){
+ n=Math.max(0,Math.floor(n));
+ let y=0, m=0, d=1;
+ while(true){const yr=isLeap(y)?366:365; if(n<yr)break; n-=yr; y++;}
+ while(true){const dm=daysInMonth(y,m); if(n<dm)break; n-=dm; m++;}
+ d=1+n;
+ return {y,m,d};
+}
+function today(){return fromDayCount(S.day);}
+function fmtCiv(d){return d.y+"-"+(d.m+1)+"-"+d.d;}
+function realNow(){return new Date();}
+
+/* ---------- 日志与 Toast ---------- */
+function log(msg, level){
+ if(!S) return;
+ if(S.logMode!=="detail" && level==="info") return;
+ S.log.push({day:S.day, msg, t:Date.now()});
+ if(S.log.length>500) S.log.splice(0,S.log.length-500);
+}
+function toast(msg, type){
+ const box=$("toasts"); const d=document.createElement("div"); d.className="toast"+(type?" "+type:""); d.textContent=msg; box.appendChild(d);
+ setTimeout(()=>{d.remove();},4200);
+}
+function notify(msg, level){ log(msg,level); toast(msg); }
+
+/* ---------- 弹窗 ---------- */
+function openModal(html, opts){
+ opts=opts||{};
+ const mask=document.createElement("div"); mask.className="modal-mask";
+ mask.innerHTML='<div class="modal">'+html+'</div>';
+ document.body.appendChild(mask); modalStack.push(mask);
+ if(opts.onClose) mask._onClose=opts.onClose;
+ return mask;
+}
+function closeModal(mask){ mask=mask||modalStack.pop(); if(mask){ if(mask._onClose)mask._onClose(); mask.remove(); } }
+function confirmBox(text){ return confirm(text); }
+
+/* ---------- 免责声明 ---------- */
+function showDisclaimer(seconds, cb){
+ const mask=openModal(
+  '<h2>前置免责声明</h2><div class="disclaimer-text">'+DISCLAIMER+'</div>'+
+  '<div class="row" style="margin-top:14px">'+
+  '<button class="act" id="dcOk" disabled>确认（'+seconds+'秒后可点击）</button>'+
+  '<button class="ghost danger" id="dcCancel">取消</button></div>',
+  {onClose:cb});
+ const ok=$("dcOk"), cancel=$("dcCancel");
+ let left=seconds;
+ ok.disabled=true;
+ const iv=setInterval(()=>{left--; if(left<=0){ok.disabled=false; ok.textContent="确认"; clearInterval(iv);} else ok.textContent="确认（"+left+"秒后可点击）";},1000);
+ ok.onclick=()=>{closeModal(mask);};
+ cancel.onclick=()=>{ location.href='about:blank'; };
+}
+/* ---------- 国家与外交 ---------- */
+const NATION_NAMES=["北国","南邦","西城","东洲","岚岛","风谷","沙盟","林川","潮原","雪峰","雾港","星洲"];
+function genNations(){ S.nations=NATION_NAMES.map(n=>({name:n, friendly:ri(20,80), stand:"中立", allied:false})); }
+function standOf(f){return f<=20?"敌对":f<=40?"冷淡":f<=60?"中立":f<=80?"友好":"同盟";}
+
+/* ---------- 产出与容量 ---------- */
+function millOutput(){return S.mills.reduce((s,l)=>s+LUMBER[clamp(l,1,30)-1][1],0);}
+function mineOutput(){return S.mines.reduce((s,l)=>s+MINE[clamp(l,1,30)-1][1],0);}
+function houseCapacity(){return S.houses.reduce((s,h)=>s+HOUSES[h.type].cap*clamp(h.life/HOUSES[h.type].life,0,1),0);}
+function internetCoverage(){return clamp(S.internet.backbone*10+S.internet.base*5,0,100);}
+
+/* ---------- 成就 ---------- */
+function unlockAch(name){ if(!S.ach[name]){ S.ach[name]=true; notify("🏆 成就达成：【"+name+"】","good"); checkConfessions(); } }
+function hasAch(name){return !!S.ach[name];}
+function quota(){ return houseCapacity(); }
+
+function evalAch(key){
+ switch(key){
+  case "enter": return S.started;
+  case "grain0": return S.grain<=0;
+  case "win1": return S.stats.wins>=1;
+  case "lose1": return S.stats.losses>=1;
+  case "houseRatio": {const c=quota(); return c>0 && S.pop/c<=0.10;}
+  case "win5": return S.stats.wins>=5;
+  case "win10": return S.stats.wins>=10;
+  case "mill1": return S.mills.length>=1;
+  case "millMax": return S.mills.some(l=>l>=30);
+  case "mill10": return S.mills.length>=10;
+  case "road50": return S.roads>=50;
+  case "mine1": return S.mines.length>=1;
+  case "mine3": return S.mines.length>=3;
+  case "mineMax": return S.mines.some(l=>l>=30);
+  case "steel1": return S.steel>=1;
+  case "road1": return S.roads>=1;
+  case "all10k": return S.wood>=10000&&S.ore>=10000&&S.steel>=10000&&S.roads>=10000;
+  case "happy100": return S.happiness>=100 && S.day>1;
+  case "happy20": return S.happiness<20;
+  case "army1": return S.military>=1;
+  case "win30": return S.stats.consecWins>=30;
+  case "soldierWork": return S.milWorking===true;
+  case "soldierRest": return S.military>0 && S.milWorking===false;
+  case "maintOnce": return !!S.flags.maint;
+  case "house1": return S.houses.length>=1;
+  case "house100": return S.houses.length>=100;
+  case "pop100k": case "pop100kb": return S.pop>=100000;
+  case "pop0": return S.pop<=0;
+  case "diplBreak": return S.stats.break>=1;
+  case "diplMake": return S.stats.make>=1;
+  case "dipl30": return S.nations.filter(n=>n.allied).length>=30;
+  case "dipl3": return S.stats.make>=3;
+  case "diplNoneBreak": return S.stats.break===0;
+  case "diplNoneMake": return S.stats.make===0;
+  case "tax0": return S.tax===0;
+  case "tax50": return S.tax===50;
+  case "tax20": return S.tax===20;
+  case "popFirstLoss": return !!S.flags.popLoss;
+  case "weatherRain": return !!S.weather.firstRain;
+  case "weatherSnow": return !!S.weather.firstSnow;
+  case "weatherWind": return !!S.weather.firstWind;
+  case "weatherCold": return !!S.weather.firstCold;
+  case "weatherBliz": return !!S.weather.firstBliz;
+  case "weatherThunder": return !!S.weather.firstThunder;
+  case "weatherTyphoon": return !!S.weather.firstTyphoon;
+  case "weatherQuake": return !!S.weather.firstQuake;
+  case "weatherHeat": return !!S.weather.firstHeat;
+  case "weatherDrought": return !!S.weather.firstDrought;
+  case "weatherFlood": return !!S.weather.firstFlood;
+  case "farm1": return S.farms>=1;
+  case "plagueWin": return !!S.flags.plagueWin;
+  case "plague1": return S.plagueDays>0;
+  case "freeMed": return S.freeMed;
+  case "roadBroken": return S.roads>0 && S.roadDur<=0;
+  case "flood3": return (S.weather.floodCount||0)>=3;
+  case "heat15": return (S.weather.heatStreak||0)>=15;
+  case "heat25": return (S.weather.heatStreak||0)>=25;
+  case "heat30": return (S.weather.heatStreak||0)>=30;
+  case "grainFirstDrop": return !!S.flags.grainDrop;
+  case "ac1": return S.inv.ac>=1;
+  case "catchCriminal": return S.stats.catch>=1;
+  case "comeback20k": return !!S.flags.comeback;
+  case "ky3": case "ky3b": return S.stats.kySuccess>=3;
+  case "ky5": return S.stats.kySuccess>=5;
+  case "happyRise20": return !!S.flags.happyRise;
+  case "army108": return S.military>=108;
+  case "crime80": return S.crime>=80;
+  case "crimeDown40": return (S.flags.crimeDrop||0)>=40;
+  case "crimeDown60": return (S.flags.crimeDrop||0)>=60;
+  case "army100low": return S.military>=100 && winRate()<30;
+  case "army200low": return S.military>=200 && winRate()<20;
+  case "richCrime": return S.money>8000000&&S.crime>80;
+  case "warLowRep": return !!S.flags.warLow;
+  case "warHighRep": return !!S.flags.warHigh;
+  case "win16": return S.stats.consecWins>=16;
+  case "darkToken1": return S.darkToken>0;
+  case "darkBuy1": return !!S.flags.darkBuy;
+  case "addiction1": return !!S.flags.addiction;
+  case "road1b": return S.roads>=1;
+  case "road100": return S.roads>=100;
+  case "road40000": return S.roads>=40000;
+  case "houseCum1000": return (S.stats.houseCum||0)>=1000;
+  case "houseCum10000": return (S.stats.houseCum||0)>=10000;
+  case "pop100": return S.pop>=100;
+  case "pop1k": return S.pop>=1000;
+  case "pop10k": return S.pop>=10000;
+  case "pop1m": return S.pop>=1000000;
+  case "pop10m": return S.pop>=10000000;
+  case "pop100m": return S.pop>=100000000;
+  case "money1k": return S.money>=1000;
+  case "money10k": return S.money>=10000;
+  case "money30k": return S.money>=30000;
+  case "money10m": return S.money>=10000000;
+  case "money100m": return S.money>=100000000;
+  case "army1b": return S.military>=1;
+  case "army100": return S.military>=100;
+  case "army1k": return S.military>=1000;
+  case "army100k": return S.military>=100000;
+  case "army1m": return S.military>=1000000;
+  case "army10m": return S.military>=10000000;
+  case "tech10": return S.tech>=10;
+  case "tech50": return S.tech>=50;
+  case "tech100": return S.tech>=100;
+  case "tech500": return S.tech>=500;
+  case "tech1000": return S.tech>=1000;
+  case "tech10000": return S.tech>=10000;
+  case "tech1966": return S.tech>=1966;
+  case "tech2233": return S.tech===2233||S.tech>=2233;
+  case "codeThis": return hasAch("This is OUR game!");
+  case "codeRare": return hasAch("Rare Made");
+  case "farm10k": return S.farms>=10000;
+  case "farm1m": return S.farms>=1000000;
+  case "farm100m": return S.farms>=100000000;
+  case "farm404": return S.farms===404;
+  case "farmMax": return S.farms>=2147483647;
+  case "grain100k": return S.grain>=100000;
+  case "grain10m": return S.grain>=10000000;
+  case "houseCum500": return (S.stats.houseCum||0)>=500;
+  case "day100": return S.day>=100;
+  case "day3650": return S.day>=3650;
+  case "day36500": case "day36500b": return S.day>=36500;
+  case "day365000": return S.day>=365000;
+  case "day3y": return S.day>3*365;
+  case "quake8": return !!S.flags.quake8;
+  case "easter": return !!S.flags.easter;
+  case "easyMode": return S.easyMode;
+  case "homeVisit": {const r=realNow(); return r.getMonth()===1 && r.getDate()>=1 && r.getDate()<=15;}
+  case "home2": return (S.stats.homeVisit||0)>=2;
+  case "home3": return (S.stats.homeVisit||0)>=3;
+  case "sun30": return (S.weather.sunStreak||0)>=30;
+  case "rain7": return (S.weather.rainStreak||0)>=7;
+  case "bliz5": return (S.weather.blizStreak||0)>=5;
+  case "thunder3": return (S.weather.thunderStreak||0)>=3;
+  case "wind3": return (S.weather.windStreak||0)>=3;
+  case "quake3": return (S.weather.quakeCount||0)>=3;
+  case "tsunami1": return (S.weather.tsunamiCount||0)>=1;
+  case "tsunami2": return (S.weather.tsunamiCount||0)>=2;
+  case "tsunami3": return (S.weather.tsunamiCount||0)>=3;
+  case "helloWorld": return S.mills.length>=1&&S.mines.length>=1&&S.houses.length>=1&&S.farms>=1;
+  case "famine2": return S.famine==="II";
+  case "famine1": return S.famine==="I";
+  case "importOk": return !!S.flags.importOk;
+  case "exportOk": return !!S.flags.exportOk;
+  case "importFail": return !!S.flags.importFail;
+  default: return false;
+ }
+}
+function checkAllAch(){ ACH_DEFS.forEach(a=>{ if(!S.ach[a[0]] && evalAch(a[3])) unlockAch(a[0]); }); }
+
+/* ---------- 战胜率 ---------- */
+function winRate(){
+ if(S.military<=0) return 10;
+ let r=40;
+ r+=clamp(S.tech/100,0,20);
+ r+=clamp(S.military/100,0,20);
+ if(S.happiness>60) r+=S.happiness-60;
+ if(S.happiness<20) r-=40-S.happiness;
+ return clamp(r,1,99);
+}
+/* ---------- 开发者的坦白 ---------- */
+const CONF_ACH={
+ "与天斗其乐无穷":"开发者的坦白（一）",
+ "神级指挥！":"开发者的坦白（二）",
+ "好孤独…好寂寞…":"开发者的坦白（三）",
+ "豆橛子和线面的组合技":"开发者的坦白（四）"
+};
+const CONF_TEXT={
+ "开发者的坦白（一）":"你好。\n能看到这段文字，就说明你玩这个游戏玩得很好——吧？\n这段文字原定的触发条件是达成成就【消耗战】，但确实太难了，对吧？\n鉴于你如此热爱这个游戏，我就跟你坦（bao）白（liao）一件事，后续会有更多——我经常在写C++时用unsigned long long定义变量。\n——关注lkjy。",
+ "开发者的坦白（二）":"亻尔女子。\n这个相比于坦白（一）更好拿，对吧？\n（上面这些应该能看得见吧？不是乱码吧？UTF-8的诶，实在不行你强制一下Unicode？）\n既然如此，我再说个事（先叠甲，我尊重一个中国原则，遵循党的领导）——我在脑子里有一套成型的军队、政党。\n——关注lkjy。",
+ "开发者的坦白（三）":"你坏。\n呃不是说你，只是看到了你拿到了一个【好孤独…好寂寞…】成就提醒一下你——该拆点房子了！人太少房太多了，听过25号宇宙实验吧？\n[特别提醒，如果生活中遇到不顺心的事，挺不过去，拨打12356。]\n——关注lkjy。",
+ "开发者的坦白（四）":"亻尔土不。\n看到这个成就（【豆橛子和线面的组合技】）福建的小伙伴可别打我——俺是山东滴。\n——灌注lkjy[doge]。",
+ "开发者的坦白（五）":"你好啊^^\n恭喜你，解锁了第一个兑换码。\n如果你很疑惑为什么会有这个兑换码——那当然是因为我们的官方话题 #成就表国家发展模拟器 在AcWing热榜登顶榜一了！！！\n（温馨提示：下一个兑换码是“lkjy制造”）",
+ "开发者的坦白（六）":"哈喽～～～～\n恭喜你来到这个游戏！\n作为惯例，我会坦白一个我的信息——我习惯于喝水一次喝一大口，换算成一般一次性水杯大概是一杯半到两杯半。\n——管住lkjy（awawawawawa）",
+ "开发者的坦白（七）":"呃我还要写问候语吗？啊那就——以防再也见不到你，祝你早安午安晚安。哈哈。\n肥肠抱歉，这里本来有一个开发者的坦白的，但是被撤下来了。\n——关注lkjy for a cookie("
+};
+function checkConfessions(){
+ for(const k in CONF_ACH){ if(hasAch(k)&&!S.confessions[CONF_ACH[k]]){ S.confessions[CONF_ACH[k]]=true; notify("📜 获得 "+CONF_ACH[k],"good"); } }
+}
+
+/* ---------- 天气 ---------- */
+const DESTRUCT=["冰雹","雷阵雨","大雪","暴风雪","寒潮","洪水","干旱","雷电","大风","龙卷风","热带风暴","台风","海啸","高温","地震"];
+const RAINY=["小雨","中雨","大雨","雷阵雨"];
+const SNOWY=["小雪","中雪","大雪"];
+const WINDY=["微风","小风","中风","大风"];
+function season(){const m=today().m+1; return m>=3&&m<=5?"春":m>=6&&m<=8?"夏":m>=9&&m<=11?"秋":"冬";}
+function rollWeather(){
+ const w=S.weather; const prev=w.current;
+ let pool=[];
+ const r=Math.random();
+ if(r<0.6){w.current="晴";}
+ else if(r<0.75){ w.current = season()==="冬" ? SNOWY[ri(0,2)] : RAINY[ri(0,2)]; }
+ else { pool=["阴","多云",...WINDY,...DESTRUCT]; w.current=pool[ri(0,pool.length-1)]; }
+ const upd=(arr,cond)=>{ w[arr]=(cond?((w[arr]||0)+1):0); };
+ upd("sunStreak",w.current==="晴"); upd("rainStreak",RAINY.includes(w.current));
+ upd("blizStreak",w.current==="暴风雪"); upd("thunderStreak",w.current==="雷阵雨"||w.current==="雷电"); upd("windStreak",WINDY.includes(w.current));
+ if(RAINY.includes(w.current)) w.firstRain=true;
+ if(SNOWY.includes(w.current)) w.firstSnow=true;
+ if(WINDY.includes(w.current)) w.firstWind=true;
+ if(w.current==="寒潮") w.firstCold=true;
+ if(w.current==="暴风雪") w.firstBliz=true;
+ if(w.current==="雷阵雨"||w.current==="雷电") w.firstThunder=true;
+ if(w.current==="台风"||w.current==="热带风暴") w.firstTyphoon=true;
+ if(w.current==="地震"){w.firstQuake=true; w.quakeCount=(w.quakeCount||0)+1; if(Math.random()<0.12)S.flags.quake8=true;}
+ if(w.current==="高温") w.firstHeat=true;
+ if(w.current==="干旱") w.firstDrought=true;
+ if(w.current==="洪水"){w.firstFlood=true; w.floodCount=(w.floodCount||0)+1;}
+ if(w.current==="海啸") w.tsunamiCount=(w.tsunamiCount||0)+1;
+ if(w.current==="高温") w.heatStreak=(w.heatStreak||0)+1; else w.heatStreak=0;
+}
+
+/* ---------- 每日循环 ---------- */
+function advanceDate(){ S.day++; S.date=S.day; }
+function laborFactor(){
+ let f=1;
+ if(S.health<60)f-=0.15; if(S.health<40)f-=0.20; if(S.health<25)f-=0.25; if(S.health<10)f-=0.10;
+ return clamp(f,0.2,1.2);
+}
+function produce(){
+ S.wood+=millOutput()*laborFactor();
+ S.ore+=mineOutput()*laborFactor();
+ S.grain+=S.farms*5*laborFactor()*rnd(0.9,1.1);
+}
+function consumeAndPop(){
+ const cap=houseCapacity();
+ const grainPer=0.05 + S.military*0.0925;
+ const needGrain=S.pop*grainPer;
+ S.grain-=needGrain;
+ if(S.grain<0)S.grain=0;
+ let growth=(S.grain*0.4+cap*0.32)/10000;
+ const protectPhase=S.day<3*365;
+ if(protectPhase){
+  S.pop=Math.max(0,S.pop+growth*S.pop*0.02+ri(0,Math.max(1,Math.floor(S.pop*0.002))));
+ }else{
+  if(cap<S.pop||S.grain<needGrain){ S.pop=Math.max(0,S.pop-S.pop*0.03); S.flags.popLoss=true; }
+  else S.pop=Math.max(0,S.pop+growth*S.pop*0.02);
+ }
+ S.labor=Math.floor(S.pop*rnd(0.5,0.75));
+ S.health=clamp(S.health-rnd(0.05,0.2),0,100);
+ if(S.hospitals>0){ S.health=clamp(S.health+(S.hospitals*10+S.medFee/10+(S.freeMed?15:0))/365,0,100); }
+}
+function eventsDaily(){
+ if(S.day>365 && Math.random()<0.10){
+   if(Math.random()<0.5){ S.stats.catch++; notify("治安事件：抓捕一名犯罪嫌疑人（消耗少量粮食与钢筋）。"); }
+   else { S.crime=clamp(S.crime+rnd(2,6),0,100); notify("治安事件：某地发生冲突，犯罪率上升。","warn"); }
+ }
+ if(S.day>180 && Math.random()<0.02){
+   const loss=S.pop*rnd(0.001,0.005); S.pop=Math.max(0,S.pop-loss);
+   S.grain=Math.max(0,S.grain*rnd(0.95,0.99));
+   notify("自然灾害来袭，人口与粮食受损。","bad");
+ }
+ if(S.day>2*365 && S.health<50 && Math.random()<0.015){ S.plagueDays=ri(30,90); notify("大规模疫情爆发！","bad"); }
+ if(S.plagueDays>0){ S.plagueDays--; S.health=clamp(S.health-rnd(1,4),0,100); if(S.plagueDays===0){S.flags.plagueWin=true;} }
+ if(S.grain<50 && S.farms<30) S.famine="II";
+ else if(S.grain<30 && S.farms<15) S.famine="I";
+ else if(S.grain>S.pop*0.68) S.famine="";
+}
+function specialDaily(){
+ for(const name in S.special){
+  const g=GOODS[name], st=S.special[name]; if(!st)continue;
+  if(st.banned>0){ st.banned--; if(st.banned===0){st.users=0; st.stock=0;} continue; }
+  const ratio=S.pop>0?st.users/S.pop*100:0;
+  st.dependent=ratio>g.dep; st.backlash=ratio>g.back;
+  if(st.backlash){ S.happiness=clamp(S.happiness-1,0,100); S.health=clamp(S.health+g.backHealth/5,0,100); }
+  if(ratio>0) S.happiness=clamp(S.happiness+rnd(g.happyMin,g.happyMax)/10,0,100);
+ }
+}
+function shieldsDecay(){
+ for(const k in S.shields){ if(S.shields[k]>0)S.shields[k]--; }
+}
+function moodRefresh(){
+ if(S.day%7===0){
+  if(S.happiness>70)S.mood="振奋"; else if(S.happiness<30)S.mood="恐慌"; else S.mood="平稳";
+ }
+}
+/* ---------- 存档：校验与导入导出 ---------- */
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36);}
+function packSave(){ const data=JSON.stringify(S); return JSON.stringify({v:1,data,hash:hashStr(data)}); }
+function exportSave(){
+ try{
+  const text=packSave();
+  const blob=new Blob([text],{type:"text/plain;charset=utf-8"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="国家发展模拟器存档.txt"; document.body.appendChild(a); a.click(); a.remove();
+  S.flags.exportOk=true; unlockAch("Check out"); log("存档已导出。"); toast("存档已导出。","good");
+ }catch(e){ S.flags.exportOk=false; unlockAch("Unable to write"); toast("导出存档失败。","bad"); }
+}
+function importSave(text){
+ try{
+  const o=JSON.parse(text);
+  if(!o.data||!o.hash) throw new Error("bad");
+  if(hashStr(o.data)!==o.hash){ S.flags.importFail=true; unlockAch("你是不是用了错误的服务器？"); notify("存档校验未通过：数据可能被篡改，已拒绝导入。","bad"); return; }
+  const ns=JSON.parse(o.data);
+  const known=new Set(ACH_DEFS.map(a=>a[0]));
+  if(ns.ach){ for(const k in ns.ach){ if(!known.has(k)){ S.flags.unknownAch=true; } } }
+  S=Object.assign(freshState(),ns);
+  if(!S.nations||!S.nations.length) genNations();
+  S.flags.importOk=true; unlockAch("Check in"); notify("存档导入成功。","good"); refreshUI();
+ }catch(e){ S.flags.importFail=true; unlockAch("你是不是用了错误的服务器？"); notify("存档内容无效，导入失败。","bad"); }
+}
+function doAutoSave(){ S.lastSave=Date.now(); log("自动存档已完成。","info"); }
+
+/* ---------- 兑换码 ---------- */
+const CODE_ACTIONS={
+ "官方话题登榜第一":()=>{ unlockAch("This is OUR game!"); S.confessions["开发者的坦白（五）"]=true; },
+ "lkjy制造":()=>{
+   const ok=confirm("你已获得lkjy私信一对一解答三次的权限（虽然你平常问也会给你答案，所以还有更多奖励），截图然后通过AC Chat发送给lkjy截图，lkjy看到就会给你答复的哦～（如果不在线，建议留下截图+三个问题，上线后第一时间解答）");
+   if(ok){ S.money+=36800; S.wood+=5000; S.steel+=2500; unlockAch("Rare Made"); }
+ },
+ "ALways popular":()=>{ S.shields.security+=180; S.shields.disaster+=90; S.shields.clean+=100; S.money+=46500; S.inv.woodRep+=5; S.inv.firmRep+=4; S.inv.strongRep+=3; },
+ "伟大的开始":()=>{ S.money+=3000; S.inv.kayak+=10; S.inv.kit+=6; S.confessions["开发者的坦白（六）"]=true; },
+ "路漫漫其修远兮":()=>{ S.token+=20; },
+ "吾将上下而求索":()=>{ S.gfj+=3; },
+ "间关莺语花底滑":()=>{ S.money+=500000; },
+ "幽咽泉流冰下难":()=>{ ["security","disaster","clean","happy","medical"].forEach(k=>S.shields[k]+=200); },
+ "永远不会抛弃你":()=>{ S.gfj+=5; },
+ "永远不会放弃你":()=>{ S.token+=30; },
+ "awaawaawaawaawa":()=>{ S.money+=500000; },
+ "不要温和地走进那个游戏":()=>{ ["security","disaster","clean","happy","medical"].forEach(k=>S.shields[k]+=260); },
+ "成就表国家发展模拟器":()=>{ S.wood+=100000; S.ore+=60000; S.steel+=40000; },
+ "这是一个补偿":()=>{ S.medals["鸟为什么会飞？"]=true; },
+ "脚踏实地":()=>{ S.confessions["开发者的坦白（七）"]=true; }
+};
+const V17=["路漫漫其修远兮","吾将上下而求索","间关莺语花底滑","幽咽泉流冰下难"];
+const EASTER={"ikjy":"ikjy","lkjy":"lkjy","Subscribe":"这次一定","关注":"这次一定","肉干":"XX人,肉干厂","AcWing":"快乐学习生活","爱上雷神":"黄紫风尚","Isolation":"黄紫风尚","黄紫":"黄紫风尚","毁灭":"黄紫风尚"};
+function redeemCode(raw){
+ const code=(raw||"").trim();
+ if(!code) return;
+ if(S.codesUsed[code]){ toast("该兑换码本存档已使用过。","warn"); return; }
+ if(code.length>256){ unlockAch("Potato Server"); S.flags.easter=true; S.codesUsed[code]=true; toast("彩蛋成就解锁。","good"); return; }
+ if(EASTER[code]){ unlockAch(EASTER[code]); S.flags.easter=true; S.codesUsed[code]=true; toast("彩蛋成就解锁。","good"); return; }
+ if(V17.includes(code)&&S.appVer!=="1.7"){ toast("该兑换码为1.7版本专用，当前版本不可用。","warn"); return; }
+ const act=CODE_ACTIONS[code];
+ if(act){ S.codesUsed[code]=true; act(); toast("兑换成功！","good"); log("兑换码生效："+code); }
+ else toast("兑换码无效。","bad");
+}
+
+/* ---------- 商店购买 ---------- */
+function buyShop(i){
+ const it=SHOP[i];
+ const spend=parseInt(it.price);
+ const cur=it.price.includes("货币")?"money":it.price.includes("木材")?"wood":it.price.includes("矿石")?"ore":it.price.includes("钢筋")?"steel":"";
+ if(cur==="money"){ if(S.money<spend){toast("货币不足。","bad");return;} S.money-=spend; }
+ else if(cur==="wood"){ if(S.wood<spend){toast("木材不足。","bad");return;} S.wood-=spend; }
+ else if(cur==="ore"){ if(S.ore<spend){toast("矿石不足。","bad");return;} S.ore-=spend; }
+ else if(cur==="steel"){ if(S.steel<spend){toast("钢筋不足。","bad");return;} S.steel-=spend; }
+ if(i===0)S.shields.security+=30;
+ else if(i===1)S.shields.disaster+=30;
+ else if(i===2)S.shields.clean+=30;
+ else if(i===3)S.shields.happy+=30;
+ else if(i===4)S.shields.medical+=30;
+ else if(i===5)S.inv.woodRep+=1;
+ else if(i===6)S.inv.firmRep+=1;
+ else if(i===7)S.inv.strongRep+=1;
+ else if(i===8)S.inv.kayak+=1;
+ else if(i===9)S.inv.kit+=1;
+ else if(i===10)S.inv.greenhouse+=1;
+ else if(i===11)S.money+=100;
+ else if(i===12)S.money+=150;
+ else if(i===13)S.money+=180;
+ toast("已购买："+it.name,"good"); log("商店购买："+it.name);
+}
+function buildMill(){ if(S.wood<6){toast("需要6木材建设伐木场。","bad");return;} S.wood-=6; S.mills.push(1); if(S.mills.length===1){unlockAch("伐伐伐伐伐木工");} S.tech+=S.mills.length===1?1:0.5; notify("建成一座伐木场。"); }
+function upgradeMill(i){ const cur=S.mills[i]; if(cur>=30)return; const cost=LUMBER[cur-1][2]; if(S.wood<cost){toast("木材不足。","bad");return;} S.wood-=cost; S.mills[i]=cur+1; if(S.mills[i]>=30)unlockAch("惹我光头强，揍你没商量"); notify("伐木场升级到 "+S.mills[i]+" 级。"); }
+function buildMine(){ if(S.wood<50){toast("需要50木材建设采矿场。","bad");return;} S.wood-=50; S.mines.push(1); unlockAch("You are mine."); S.tech+=S.mines.length===1?3:1; notify("建成一座采矿场。"); }
+function upgradeMine(i){ const cur=S.mines[i]; if(cur>=30)return; const cost=MINE[cur-1][2]; if(S.ore<cost){toast("矿石不足。","bad");return;} S.ore-=cost; S.mines[i]=cur+1; if(S.mines[i]>=30)unlockAch("Mine!All Mine!"); }
+function buildFarm(){ if(S.wood<2){toast("需要2木材开垦1㎡耕地。","bad");return;} S.wood-=2; S.farms+=1; if(S.farms===1)unlockAch("面朝黄土背朝天"); }
+function buildHouse(type){ const h=HOUSES[type]; if(S.wood<h.wood||S.steel<h.steel||S.money<h.coin){toast("资源不足，无法建造。","bad");return;} S.wood-=h.wood; S.steel-=h.steel; S.money-=h.coin; S.houses.push({type,life:h.life*365,rust:0}); S.stats.houseCum=(S.stats.houseCum||0)+1; if(S.houses.length===1)unlockAch("开家酒店！"); if(S.stats.houseCum>=100)unlockAch("基建狂魔"); if(S.stats.houseCum>=500)unlockAch("广厦千万间"); if(S.stats.houseCum>=1000)unlockAch("基建狂人"); if(S.stats.houseCum>=10000)unlockAch("基建魔鬼"); notify("建成一座"+h.name+"。"); }
+function buildRoad(){ if(S.steel<3||S.money<80){toast("修路需要3钢筋+80货币/km。","bad");return;} S.steel-=3; S.money-=80; S.roads+=1; if(S.roads>=1)unlockAch("要致富，先修路！"); if(S.roads>=50)unlockAch("这是一条神奇的天路哎——"); if(S.roads>=100)unlockAch("条条大路通罗马"); if(S.roads>=40000)unlockAch("世界第八大奇迹"); }
+function recruit(n){ n=n||10; const cost=n*0.0925*S.pop*0.1; if(S.grain<cost){toast("粮食不足以征兵。","bad");return;} S.grain-=cost; S.military+=n; if(S.military>=1)unlockAch("我们的征途是星辰大海"); if(S.military>=108)unlockAch("我这人各个有情有义"); }
+function synthSteel(){ if(S.ore<2){toast("需要2矿石合成1钢筋。","bad");return;} S.ore-=2; S.steel+=1; if(S.steel>=1)unlockAch("获得升级"); }
+function setSoldierWork(w){ S.milWorking=w; if(w)unlockAch("府兵制"); else unlockAch("募兵制"); }
+
+function makeDipl(i){ const n=S.nations[i]; if(n.allied)return; n.allied=true; n.friendly=70; S.stats.make++; S.rep=clamp(S.rep+2,0,100); unlockAch("幸会幸会"); if(S.stats.make>=3)unlockAch("亻尔女子"); if(S.nations.filter(x=>x.allied).length>30)unlockAch("朋友满天下"); addMemory("与【"+n.name+"】建交",true); notify("与【"+n.name+"】建交。"); }
+function breakDipl(i){ const n=S.nations[i]; if(!n.allied)return; n.allied=false; n.friendly=10; S.stats.break++; S.rep=clamp(S.rep-5,0,100); unlockAch("爱来不来！"); addMemory("与【"+n.name+"】断交",false); notify("与【"+n.name+"】断交。","warn"); }
+function sellRes(kind){ const price=SELL_PRICE[kind]; let amt=kind==="grain"?S.grain:kind==="steel"?S.steel:kind==="ore"?S.ore:S.wood; amt=Math.floor(amt*0.1); if(amt<=0){toast("无可出售资源。");return;} const gain=amt*price; if(kind==="grain")S.grain-=amt; else if(kind==="steel")S.steel-=amt; else if(kind==="ore")S.ore-=amt; else S.wood-=amt; S.money+=gain; S.stats.exports++; notify("出售 "+fmt(amt)+" "+kind+"，收入 "+fmt(gain)+" 货币。"); }
+
+function ensureGood(name){ if(!S.special[name]) S.special[name]={stock:0,users:0,dependent:false,backlash:false,banned:0}; return S.special[name]; }
+function exportForToken(){ if(S.wood<100){toast("出口100木材可换取1暗得代币。","bad");return;} S.wood-=100; S.darkToken+=1; unlockAch("“新世界的大门”"); notify("通过暗得渠道出口物资，获得1暗得代币。"); }
+function buyGood(name){ const st=ensureGood(name); if(S.darkToken<1){toast("暗得代币不足。","bad");return;} S.darkToken-=1; st.stock++; st.users=Math.max(st.users,Math.floor(S.pop*0.01)); S.flags.darkBuy=true; unlockAch("贸易逆差"); unlockAch("烟馆遍地"); notify("通过暗得渠道购入【"+name+"】。","warn"); }
+function banGood(name){ const g=GOODS[name], st=ensureGood(name); if(S.money<g.banCoin||S.steel<g.banSteel){toast("禁绝成本不足。","bad");return;} S.money-=g.banCoin; S.steel-=g.banSteel; st.banned=30; unlockAch("刀尖上的舞者"); notify("已对【"+name+"】执行禁绝，持续30天。","warn"); }
+function destroyGood(name){ const st=ensureGood(name); st.stock=0; st.users=0; unlockAch("奉旨销烟"); notify("已销毁从暗得渠道购入的【"+name+"】。"); }
+
+function kuangyi(){ if(S.day<365)return; S.stats.ky=(S.stats.ky||0)+1; const success=Math.random()<0.6; if(success){S.stats.kySuccess=(S.stats.kySuccess||0)+1; S.integrity=clamp(S.integrity+5,0,100); unlockAch("大捷！"); if(S.stats.kySuccess>=3)unlockAch("我一分都没敢花，穷怕了"); if(S.stats.kySuccess>=5)unlockAch("摆正身位"); notify("匡义行动取得成效，廉洁度上升。","good");} else {S.integrity=clamp(S.integrity-3,0,100); notify("匡义行动未取得成效。","warn");} unlockAch("匡义！"); }
+const TABS=[["overview","概览"],["build","建设"],["economy","经济军事"],["life","民生医疗"],["dark","暗得渠道"],["ach","成就"],["medal","奖章·集句"],["shop","商店·代币"],["log","日志"],["settings","设置"]];
+function switchTab(t){ curTab=t; if(t==="dark"&&S&&!S.flags.darkWarned){ S.flags.darkWarned=true; showDisclaimer(3,()=>{}); } refreshUI(); }
+
+function statRow(k,v){return '<div class="stat"><span>'+k+'</span><b>'+v+'</b></div>';}
+
+function renderOverview(){
+ const cap=fmt(houseCapacity()), d=today();
+ let h='<div class="grid">';
+ h+='<div class="card"><h3>国家概览</h3>'+
+  statRow("国名",S.name)+statRow("日期",fmtCiv(d))+
+  statRow("游戏日",S.day)+statRow("天气",S.weather.current)+statRow("国民情绪",S.mood)+'</div>';
+ h+='<div class="card"><h3>人口</h3>'+statRow("总人口",fmt(S.pop))+statRow("劳动人口",fmt(S.labor))+statRow("军队",fmt(S.military))+statRow("房屋容量",cap)+'</div>';
+ h+='<div class="card"><h3>资源</h3>'+statRow("货币",fmt(S.money))+statRow("木材",fmt(S.wood))+statRow("矿石",fmt(S.ore))+statRow("钢筋",fmt(S.steel))+statRow("粮食",fmt(S.grain))+'</div>';
+ h+='<div class="card"><h3>社会指标</h3>'+statRow("幸福度",fmt(S.happiness))+statRow("健康度",fmt(S.health))+statRow("犯罪率",fmt(S.crime)+"%")+statRow("国际信誉",fmt(S.rep))+statRow("民族自豪感",fmt(S.pride))+statRow("信仰值",fmt(S.belief))+statRow("科技水平",fmt(S.tech))+'</div>';
+ h+='<div class="card"><h3>建设</h3>'+statRow("耕地",fmt(S.farms)+" ㎡")+statRow("交通",fmt(S.roads)+" km")+statRow("伐木场",S.mills.length+" 座")+statRow("采矿场",S.mines.length+" 座")+statRow("房屋",S.houses.length+" 栋")+'</div>';
+ h+='<div class="card"><h3>护盾（剩余日）</h3>'+statRow("治安",S.shields.security)+statRow("灾害",S.shields.disaster)+statRow("清洁",S.shields.clean)+statRow("幸福",S.shields.happy)+statRow("医疗",S.shields.medical)+'</div>';
+ h+='<div class="card"><h3>国家记忆（'+S.memories.length+'）</h3><div class="smallnote">攻坚克难剩余 '+S.gfj+' 枚，可清除一条负面记忆。</div><div class="row"><button class="ghost" onclick="useGfj()">使用攻坚克难清除负面记忆</button></div><ul class="tight">'+S.memories.slice(-8).map(m=>'<li class="'+(m.positive?'good':'bad')+'">第'+m.day+'天：'+m.text+'</li>').join("")+'</ul></div>';
+ h+='</div>';
+ return h;
+}
+
+function renderBuild(){
+ let h='<div class="toolbar"><button class="act" onclick="buildMill()">建设伐木场（6木材）</button><button class="ghost" onclick="buildMine()">建设采矿场（50木材）</button><button class="ghost" onclick="buildFarm()">开垦耕地（2木材/㎡）</button><button class="ghost" onclick="buildRoad()">修路（3钢筋+80货币/km）</button><button class="ghost" onclick="synthSteel()">合成钢筋（2矿石→1钢筋）</button></div>';
+ h+='<div class="grid">';
+ h+='<div class="card"><h3>伐木场（'+S.mills.length+'）</h3>';
+ if(!S.mills.length)h+='<div class="ad">尚未建造。</div>';
+ S.mills.forEach((lvl,i)=>{ h+='<div class="stat"><span>第'+(i+1)+'座 · '+lvl+'级</span><span>日产出 '+fmt(LUMBER[lvl-1][1])+' 木 <button class="ghost" onclick="upgradeMill('+i+')">升级</button></span></div>'; });
+ h+='</div>';
+ h+='<div class="card"><h3>采矿场（'+S.mines.length+'）</h3>';
+ if(!S.mines.length)h+='<div class="ad">尚未建造。</div>';
+ S.mines.forEach((lvl,i)=>{ h+='<div class="stat"><span>第'+(i+1)+'座 · '+lvl+'级</span><span>日产出 '+fmt(MINE[lvl-1][1])+' 矿 <button class="ghost" onclick="upgradeMine('+i+')">升级</button></span></div>'; });
+ h+='</div>';
+ h+='<div class="card"><h3>房屋建造</h3>';
+ for(const k in HOUSES){ const ho=HOUSES[k]; h+='<button class="act" onclick="buildHouse(\''+k+'\')">'+ho.name+'（'+ho.wood+'木/'+ho.steel+'钢/'+fmt(ho.coin)+'币，容'+ho.cap+'人，'+ho.life+'年）</button>'; }
+ h+='<div class="smallnote">房屋维护：木房屋15钢+360币/年；牢固50钢+50木+1600币/年；十分牢固100钢+2000币/年。逾期寿命缩减。</div></div>';
+ h+='<div class="card"><h3>军队</h3><button class="act" onclick="recruit(10)">征兵10人</button><button class="ghost" onclick="setSoldierWork(true)">士兵劳作</button><button class="ghost" onclick="setSoldierWork(false)">士兵脱离劳作</button><div class="smallnote">军粮耗为普通人口的185%。</div></div>';
+ h+='<div class="card"><h3>互联网与公共设施</h3>'+
+  statRow("互联网覆盖率",internetCoverage()+"%")+statRow("城市数量",S.cities+" 座")+statRow("预警中心",S.warning+" 座")+
+  '<div class="row"><button class="ghost" onclick="buildInternet(\'backbone\')">骨干网</button><button class="ghost" onclick="buildInternet(\'dc\')">数据中心</button><button class="ghost" onclick="buildInternet(\'base\')">基站</button><button class="ghost" onclick="buildInternet(\'cable\')">海底光缆</button><button class="ghost" onclick="buildWarning()">预警中心</button><button class="ghost" onclick="buildCity()">新建城市</button></div>'+
+  '<div class="smallnote">骨干网+10%覆盖；基站覆盖5%人口；光缆国际带宽+20%。</div></div>';
+ h+='</div>';
+ return h;
+}
+
+function renderEconomy(){
+ let h='<div class="grid">';
+ h+='<div class="card"><h3>资源出售</h3><div class="row">'+
+  '<button class="ghost" onclick="sellRes(\'grain\')">售粮（5币/公斤）</button>'+
+  '<button class="ghost" onclick="sellRes(\'steel\')">售钢（16币/公斤）</button>'+
+  '<button class="ghost" onclick="sellRes(\'ore\')">售矿（8币/公斤）</button>'+
+  '<button class="ghost" onclick="sellRes(\'wood\')">售木（6币/公斤）</button></div>'+
+  '<div class="smallnote">价格每3天按概率表波动（上涨/下跌）。灾害、疫情、战争时粮价更高；粮储极高时粮价更低。</div></div>';
+ h+='<div class="card"><h3>税收与社保</h3>'+
+  statRow("税率",S.tax+"%")+
+  '<div class="row"><input type="range" min="0" max="50" value="'+S.tax+'" oninput="S.tax=+this.value"><button class="ghost" onclick="notify(\'税率已调整为\'+S.tax+\'%\')">设定</button></div>'+
+  statRow("社保",fmt(S.social)+" 币/月")+
+  '<div class="smallnote">税率越高经济越多，但幸福度越低；过高可能引发治安事件与暴动。</div></div>';
+ h+='<div class="card"><h3>外交（'+S.nations.filter(n=>n.allied).length+' 建交）</h3>';
+ S.nations.forEach((n,i)=>{ h+='<div class="stat"><span>'+n.name+'（'+standOf(n.friendly)+'）</span><span>'+(n.allied?'<button class="ghost danger" onclick="breakDipl('+i+')">断交</button>':'<button class="act" onclick="makeDipl('+i+')">建交</button>')+'</span></div>'; });
+ h+='</div></div>';
+ return h;
+}
+
+function renderLife(){
+ let h='<div class="grid">';
+ h+='<div class="card"><h3>医疗</h3>'+statRow("医院",S.hospitals+" 所")+statRow("健康度",fmt(S.health))+statRow("医疗费用下限",S.medFee+" 币")+
+  '<div class="row"><button class="act" onclick="buildHospital()">建造医院（32000币+3600钢）</button><button class="ghost" onclick="S.freeMed=!S.freeMed;refreshUI()">'+(S.freeMed?"关闭免费医疗":"开启免费医疗")+'</button></div>'+
+  '<div class="smallnote">免费医疗开启后医疗收入为0、费用下限强制为0；医院每年恢复健康度。</div></div>';
+ h+='<div class="card"><h3>教育与健康设施</h3>'+statRow("学校",S.schools+" 所")+statRow("心理咨询站",S.consult+" 所")+statRow("专科医院",S.special+" 所")+statRow("职业病防治中心",S.occ+" 所")+
+  '<div class="row"><button class="ghost" onclick="buildSchool()">建学校（5000钢+30000币+2000木）</button><button class="ghost" onclick="buildConsult()">心理咨询站</button></div></div>';
+ h+='<div class="card"><h3>民生状态</h3>'+statRow("居民收入",fmt(S.income)+" 币/月")+statRow("生活成本",fmt(S.cost)+" 币/月")+statRow("幸福度",fmt(S.happiness))+statRow("情绪",S.mood)+'</div>';
+ h+='</div>';
+ return h;
+}
+function buildHospital(){ if(S.steel<3600||S.money<32000){toast("建医院需要32000币+3600钢。","bad");return;} S.steel-=3600;S.money-=32000;S.hospitals++; notify("建成一所医院。"); }
+function buildSchool(){ if(S.steel<5000||S.money<30000||S.wood<2000){toast("建学校需要5000钢+30000币+2000木。","bad");return;} S.steel-=5000;S.money-=30000;S.wood-=2000;S.schools++; }
+function buildConsult(){ if(S.steel<5000||S.money<30000||S.wood<2000){toast("心理咨询站需要5000钢+30000币+2000木。","bad");return;} S.steel-=5000;S.money-=30000;S.wood-=2000;S.consult++; }
+function addMemory(text, positive){ S.memories.push({day:S.day, text, positive:!!positive}); if(S.memories.length>200)S.memories.shift(); }
+function buildInternet(kind){
+ const cost={backbone:{s:20000,m:150000,w:5000,max:10},dc:{s:15000,m:120000,w:3000,max:10},base:{s:3000,m:20000,w:1000,max:20},cable:{s:30000,m:250000,w:5000,max:5}}[kind];
+ if(S.internet[kind]>=cost.max){toast("已达数量上限。","warn");return;}
+ if(S.steel<cost.s||S.money<cost.m||S.wood<cost.w){toast("资源不足。","bad");return;}
+ S.steel-=cost.s;S.money-=cost.m;S.wood-=cost.w;S.internet[kind]++; notify("建成互联网设施："+{backbone:"骨干网",dc:"数据中心",base:"基站",cable:"海底光缆"}[kind]);
+}
+function buildWarning(){ if(S.warning>=5){toast("预警中心已达上限5座。","warn");return;} if(S.steel<8000||S.money<50000||S.wood<2000){toast("灾害预警中心需要8000钢+50000币+2000木。","bad");return;} S.steel-=8000;S.money-=50000;S.wood-=2000;S.warning++; notify("建成一座灾害预警中心。"); }
+function buildCity(){ if(S.cities>=5){toast("城市数量上限5座。","warn");return;} if(S.money<10000||S.wood<1000||S.steel<500){toast("新城市需要10000币+1000木+500钢。","bad");return;} S.money-=10000;S.wood-=1000;S.steel-=500;S.cities++; notify("建立一座新城市。"); }
+function useGfj(){ if(S.gfj<=0){toast("没有【攻坚克难】道具。","warn");return;} const idx=S.memories.map(m=>!m.positive).lastIndexOf(true); if(idx<0){toast("当前没有负面记忆。","warn");return;} S.gfj--; S.memories.splice(idx,1); notify("使用【攻坚克难】清除一条负面国家记忆。","good"); }
+
+function renderDark(){
+ let h='<div class="card"><div class="disclaimer-text">'+DISCLAIMER+'</div></div>';
+ h+='<div class="grid" style="margin-top:10px">';
+ h+='<div class="card"><h3>暗得渠道</h3>'+statRow("暗得代币",fmt(S.darkToken))+statRow("国际代币",fmt(S.token))+
+  '<div class="row"><button class="act" onclick="exportForToken()">出口100木材 → 1暗得代币</button></div>'+
+  '<div class="smallnote">暗得代币独立于正常经济，仅可用于暗得贸易与「通融」。</div></div>';
+ for(const name in GOODS){
+  const st=S.special[name]||{stock:0,users:0,dependent:false,backlash:false,banned:0};
+  const g=GOODS[name]; const ratio=S.pop>0?Math.round(st.users/S.pop*1000)/10:0;
+  h+='<div class="card"><h3>'+name+'</h3>'+
+   statRow("库存",st.stock)+statRow("使用人口",fmt(st.users))+statRow("占比",ratio+"%")+
+   statRow("依赖阈值",g.dep+"%")+statRow("反噬阈值",g.back+"%")+
+   '<div class="row"><button class="ghost" onclick="buyGood(\''+name+'\')">购入（1暗得代币）</button><button class="ghost" onclick="banGood(\''+name+'\')">禁绝（'+fmt(g.banCoin)+'币+'+fmt(g.banSteel)+'钢）</button><button class="ghost danger" onclick="destroyGood(\''+name+'\')">销毁</button></div>'+
+   '<div class="smallnote">依赖 '+g.dep+'% / 反噬 '+g.back+'%；贸易战争阈值 '+g.warRatio+'% 持续'+g.warDays+'天；历史记忆 '+g.memoryYears+' 年。</div></div>';
+ }
+ h+='</div>';
+ return h;
+}
+
+function renderAch(){
+ const got=Object.keys(S.ach).length;
+ let h='<div class="toolbar"><b>已达成 '+got+' / '+ACH_DEFS.length+'</b></div><div>';
+ ACH_DEFS.forEach(a=>{
+  const [name,desc,cond]=a; const is=!!S.ach[name];
+  h+='<div class="ach '+(is?'got':'locked')+'"><div class="an">【'+name+'】</div><div class="ad">'+desc+'</div>'+(is&&cond?'<div class="acond">'+cond+'</div>':'')+'</div>';
+ });
+ h+='</div>';
+ return h;
+}
+
+function renderMedal(){
+ let h='<div class="grid">';
+ MEDALS.forEach(m=>{ const on=!!S.medals[m.name]; h+='<div class="medal '+(on?'':'locked')+'"><h3 class="'+(on?'good':'')+'">'+(on?'🏅':'🔒')+' '+m.name+'</h3><div class="ad">'+m.effect+'</div><div class="smallnote">解锁：'+m.unlock+'</div></div>'; });
+ h+='</div>';
+ h+='<h3 style="margin:14px 0 8px">集句系统</h3><div class="grid">';
+ COLLECTIONS.forEach(c=>{
+  const total=c.sents.length; const got=c.sents.filter(s=>S.sentences[s.t]).length;
+  const pct=Math.round(got/total*100);
+  h+='<div class="card"><h3>'+c.book+'</h3><div class="ad">增益：'+c.buff+'</div><div class="progress"><div style="width:'+pct+'%"></div></div><div class="smallnote">'+got+'/'+total+'（'+pct+'%）</div><ul class="tight">';
+  c.sents.forEach(s=>{ const ok=!!S.sentences[s.t]; h+='<li class="'+(ok?'collected':'uncollected')+'">'+(ok?'':'【未收录】')+s.t+'</li>'; });
+  h+='</ul></div>';
+ });
+ h+='</div>';
+ return h;
+}
+
+function renderShop(){
+ let h='<div class="card warn" style="margin-bottom:10px">本项目所有服务器所有版本均不提供充值入口，所售卖商品货币也是游戏虚拟货币，不存在任何盈利，如果发现有充值入口的都是盗版，不要进行任何支付操作，避免上当受骗。</div><div class="grid">';
+ SHOP.forEach((it,i)=>{ h+='<div class="shop-item"><h3>'+it.name+'</h3><div class="shop-price">'+it.price+'</div><div class="shop-desc">'+it.desc+'</div><button class="act" style="margin-top:6px" onclick="buyShop('+i+')">购买</button></div>'; });
+ h+='</div>';
+ h+='<div class="card" style="margin-top:10px"><h3>国际代币商城</h3>'+statRow("国际代币余额",fmt(S.token))+
+  '<div class="smallnote">代币通过兑换码、外交事件、外交任务、国际合作项目获取，不可用普通资源兑换，不可用于国内建设。</div>'+
+  '<div class="row"><button class="ghost" onclick="if(S.token>=5){S.token-=5;notify(\'置身事外权限已开启。\');}else toast(\'代币不足。\')">置身事外权限（5代币）</button>'+
+  '<button class="ghost" onclick="if(S.token>=30){S.token-=30;notify(\'世界大战中立豁免已开启。\');}else toast(\'代币不足。\')">世界大战中立豁免（30代币）</button></div></div>';
+ return h;
+}
+
+function renderLog(){
+ let h='<div class="toolbar"><label><input type="radio" name="logmode" '+(S.logMode==="detail"?"checked":"")+' onchange="S.logMode=\'detail\';refreshUI()"> 详细日志</label><label><input type="radio" name="logmode" '+(S.logMode==="simple"?"checked":"")+' onchange="S.logMode=\'simple\';refreshUI()"> 简略日志</label></div>';
+ h+='<div class="logbox">';
+ const arr=S.log.slice().reverse();
+ if(!arr.length)h+='<div class="t">暂无日志。</div>';
+ arr.forEach(l=>{ h+='<div class="e"><span class="t">[第'+l.day+'天]</span> '+l.msg+'</div>'; });
+ h+='</div>';
+ return h;
+}
+
+function renderSettings(){
+ let h='<div class="grid">';
+ h+='<div class="card"><h3>国家</h3>'+statRow("国名",S.name)+'<div class="row"><input id="renameIn" maxlength="20" value="'+S.name+'"><button class="ghost" onclick="S.name=$(\'renameIn\').value||\'无名之国\';refreshUI()">改名</button></div></div>';
+ h+='<div class="card"><h3>存档</h3><div class="row"><button class="act" onclick="exportSave()">导出存档（TXT）</button><button class="ghost" onclick="$(\'importFile\').click()">导入存档</button><input type="file" id="importFile" accept=".txt" style="display:none" onchange="onImportFile(event)"></div><div class="smallnote">存档含篡改校验；导出随时可回溯。</div></div>';
+ h+='<div class="card"><h3>省心功能</h3><label><input type="checkbox" '+(S.easyMode?"checked":"")+' onchange="S.easyMode=this.checked;if(S.easyMode)unlockAch(\'解放双手\');refreshUI()"> 启用省心功能</label><div class="smallnote">一键合成 / 自动合成 / 撤回合成 / 自动存档 / 自动决策。</div>'+
+  '<label style="display:block;margin-top:6px"><input type="checkbox" '+(S.autoSave?"checked":"")+' onchange="S.autoSave=this.checked"> 自动存档（默认关闭）</label>'+
+  '<label style="display:block;margin-top:6px"><input type="checkbox" '+(S.autoDecide?"checked":"")+' onchange="toggleAutoDecide(this.checked)"> 自动决策</label></div>';
+ h+='<div class="card"><h3>兑换码</h3><div class="row"><input id="codeIn" maxlength="60" placeholder="输入兑换码"><button class="act" onclick="redeemCode($(\'codeIn\').value)">兑换</button></div><div class="smallnote">每个兑换码单存档限一次。</div></div>';
+ h+='<div class="card"><h3>免责声明</h3><button class="ghost" onclick="showDisclaimer(5)">重新阅读免责声明</button><div class="disclaimer-text" style="margin-top:6px">'+DISCLAIMER+'</div></div>';
+ h+='</div>';
+ return h;
+}
+function onImportFile(e){ const f=e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=()=>importSave(r.result); r.readAsText(f); }
+function toggleAutoDecide(on){ if(on){ const ok=confirm("由于决策AI行为的不可预测，此功能可能导致损失游戏体验，甚至可能打断现有计划、造成实质性损失，不建议启用，启用后导致的损失等开发者不承担恢复、赔偿等责任。确认要启用吗？"); if(!ok){S.autoDecide=false;return;} } S.autoDecide=on; refreshUI(); }
+
+function refreshUI(){
+ const bar=$("tabbar"); if(bar) bar.innerHTML=TABS.map(t=>'<button class="'+(curTab===t[0]?"active":"")+'" onclick="switchTab(\''+t[0]+'\')">'+t[1]+'</button>').join("");
+ const d=today(); $("dateInfo").textContent=fmtCiv(d)+" 第"+S.day+"天 · "+S.weather.current;
+ const pb=$("pauseBtn"); pb.textContent=S.paused?"⏸ 已暂停（点击继续）":"▶ 运行中（点击暂停）"; pb.style.cursor="pointer"; pb.onclick=()=>{S.paused=!S.paused; refreshUI();};
+ const main=$("main"); if(!main)return;
+ let panel="";
+ switch(curTab){
+  case "overview":panel=renderOverview();break;
+  case "build":panel=renderBuild();break;
+  case "economy":panel=renderEconomy();break;
+  case "life":panel=renderLife();break;
+  case "dark":panel=renderDark();break;
+  case "ach":panel=renderAch();break;
+  case "medal":panel=renderMedal();break;
+  case "shop":panel=renderShop();break;
+  case "log":panel=renderLog();break;
+  case "settings":panel=renderSettings();break;
+ }
+ main.innerHTML='<div class="panel active">'+panel+'</div>';
+}
+
+function tick(){
+ if(!S||!S.started||S.paused)return;
+ advanceDate(); rollWeather(); produce(); consumeAndPop(); eventsDaily(); specialDaily(); shieldsDecay(); moodRefresh(); checkAllAch(); refreshUI();
+ if(S.autoSave && S.day%Math.max(1,S.autoSaveMin)===0) doAutoSave();
+}
+
+const TUT=[
+ "嗨，欢迎来到这个游戏^^现在我——ikjy，将引导你去完成游戏的第一步。",
+ "现在，去建设第一个伐木场。",
+ "切换到建设标签页。",
+ "点击伐木场的建设按钮。",
+ "很好，现在你可以建设你的国家了！",
+ "不过嘛，还有一项教程。点击设置标签页。",
+ "现在，点击兑换码输入框。当然，我不会白让你点的。",
+ "我偷偷从lkjy那里拿来了一些权限，现在我会给你新手兑换码：“伟大的开始”。快输入一下看看吧。",
+ "好！现在奖励也到账了，可以自己建设国家了！需要暂停时直接点暂停按钮就行了哦！"
+];
+let tutStep=0;
+function startTutorial(){
+ const mask=openModal('<h2>新手引导</h2><div class="modal" style="border:none;padding:0"><p id="tutText"></p><div class="row"><button class="act" id="tutNext">继续</button></div></div>');
+ const show=()=>{ $("tutText").textContent=TUT[tutStep]; };
+ show();
+ $("tutNext").onclick=()=>{ tutStep++; if(tutStep>=TUT.length){closeModal(mask);return;} if(tutStep===2)switchTab("build"); if(tutStep===5)switchTab("settings"); show(); };
+}
+
+function init(){
+ S=freshState();
+ refreshUI();
+ showDisclaimer(5, ()=>{
+  const mask=openModal('<h2>为你的国家取名</h2><div class="row"><input id="nameIn" maxlength="20" placeholder="国家名称"></div><div class="row"><button class="act" id="nameOk">开始发展</button></div>');
+  $("nameOk").onclick=()=>{ const inp=$("nameIn"); S.name=((inp&&inp.value)?inp.value.trim():"")||"无名之国"; S.started=true; closeModal(mask); genNations(); startTutorial(); timerId=setInterval(tick,1000); refreshUI(); };
+ });
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
